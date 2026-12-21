@@ -2,6 +2,8 @@
 
 import os
 
+import pytest
+
 from bench.cases import CASES, fixed_source
 from foureyes.agent import AgentConfig, changed_lines, parse_reply, run_debug
 from foureyes.llm import ScriptedModel
@@ -195,3 +197,57 @@ def test_guardrail_ignores_constants_used_in_test_arithmetic():
     tests2 = "def test_g():\n    assert g(3) == 4.75\n"
     flags = check_patch("def g(x):\n    return x\n", "def g(x):\n    return 4.75 if x == 3 else x\n", tests2)
     assert flags and flags[0].kind == "test-gaming"
+
+
+# --------------------------------------------------------------- fallback --
+
+class _Limited(Exception):
+    status_code = 429
+
+
+class _Flaky:
+    def __init__(self, name, fail_times, reply="ok"):
+        from foureyes.llm import Usage
+        self.name, self.fail_times, self.reply, self.usage, self.calls = name, fail_times, reply, Usage(), 0
+
+    def chat(self, system, user):
+        self.calls += 1
+        self.usage.calls += 1
+        if self.calls <= self.fail_times:
+            raise _Limited("rate limited")
+        return self.reply
+
+
+def test_fallback_switches_on_rate_limit_and_stays_switched():
+    from foureyes.llm import FallbackModel
+    groq, gemini = _Flaky("groq:x", fail_times=99), _Flaky("gemini:y", fail_times=0, reply="from gemini")
+    notes = []
+    chain = FallbackModel([groq, gemini], notify=notes.append, pause=0)
+    assert chain.chat("s", "u") == "from gemini"
+    assert chain.name == "gemini:y" and "switching to gemini:y" in notes[0]
+    chain.chat("s", "u")
+    assert groq.calls == 1 and gemini.calls == 2          # did not go back to the busy provider
+    assert chain.usage.calls == 3 and chain.reply_log == ["from gemini", "from gemini"]
+
+
+def test_fallback_does_not_hide_real_bugs():
+    from foureyes.llm import FallbackModel
+
+    class Broken(_Flaky):
+        def chat(self, system, user):
+            raise ValueError("bug in our code")
+
+    with pytest.raises(ValueError):
+        FallbackModel([Broken("a", 0), _Flaky("b", 0)], pause=0).chat("s", "u")
+
+
+def test_fallback_reports_when_every_provider_is_down():
+    from foureyes.llm import FallbackModel
+    with pytest.raises(RuntimeError, match="All providers failed"):
+        FallbackModel([_Flaky("a", 99), _Flaky("b", 99)], pause=0).chat("s", "u")
+
+
+def test_fallback_retries_after_a_pause_when_all_are_busy():
+    from foureyes.llm import FallbackModel
+    a = _Flaky("a", fail_times=1)
+    assert FallbackModel([a, _Flaky("b", 99)], pause=0).chat("s", "u") == "ok"  # recovered in round 2

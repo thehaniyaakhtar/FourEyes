@@ -4,7 +4,7 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-14213D)
 ![License: MIT](https://img.shields.io/badge/license-MIT-14213D)
 
-**Live demo:** _add your Streamlit URL here after deploying ([docs/DEPLOY.md](docs/DEPLOY.md))_
+**Live demo:** [foureyes.streamlit.app](https://foureyes.streamlit.app)
 
 Anyone can ask an AI to fix their code. The hard part is knowing whether the fix is right.
 

@@ -426,14 +426,16 @@ with tab_bench:
                  "yes" if r["bug_file_sent"] else "no"] for r in repo_sbfl["rows"]]
         extra = ""
         if repo_agent_res:
-            extra = ui.table(["Configuration", "Fixed", "Correct root cause", "First guess on bug line",
+            extra = ui.table(["Configuration", "Fixed", "Correct (+ hidden tests)", "First guess within 1 line",
                               "Calls per bug"],
                              [[n, f"{c['fixed']}/{c['n']}", f"{c['correct']}/{c['n']}", f"{c['loc1']}/{c['n']}",
                                c["calls_per_case"]] for n, c in repo_agent_res["configs"].items()])
         st.html("<div class='fp-sheet'><h3>Repo mode on ledgerkit</h3><p class='fp-sub'>Where the real bug line "
                 "ranks among every executed line in the repository, before any AI is involved.</p>"
                 + ui.table(["Case", "Bug", "Rank", "Executed lines", "Bug file sent to model"], rows)
-                + (f"<p class='fp-sub' style='margin-top:14px'>Fixed context vs. an investigating agent:</p>{extra}"
+                + (f"<p class='fp-sub' style='margin-top:14px'>Real runs with {ui.e(repo_agent_res.get('model', ''))}: "
+                   f"fixed context vs. an agent allowed to investigate. Each fix is also checked against hidden "
+                   f"tests the agent never saw.</p>{extra}"
                    if extra else "") + "</div>")
     if sbfl:
         s = sbfl["summary"]

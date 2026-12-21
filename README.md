@@ -66,8 +66,20 @@ Where the real bug line ranks among **every executed line in the repository** (4
 | FX cross rate | `ledgerkit/fx.py:10` | 2 | yes |
 | VaR off-by-one | `ledgerkit/risk.py:16` | 3 | yes |
 
-`python -m bench.run_eval --repos` (needs a key) compares a fixed-context agent with the investigating agent on
-the same three bugs.
+### Repo-level results with a real model (`groq:openai/gpt-oss-120b`)
+
+Each ledgerkit bug also has **hidden tests** that are added only when scoring, so a fix counts as correct only if it
+passes checks the agent never saw.
+
+| Config | Fixed (repo suite) | Correct (+ hidden tests) | First guess within 1 line of the bug | Investigation actions used |
+|---|---|---|---|---|
+| fixed context | 3/3 | 3/3 | 3/3 | – |
+| investigating (up to 2 actions) | 3/3 | 3/3 | 3/3 | 0 |
+
+Two honest notes. An earlier version of this benchmark checked correctness by looking for one exact line of code
+and scored a valid alternative VaR fix (`k = ... - 1` instead of `ordered[k - 1]`) as wrong; hidden tests fixed
+that. And on these three bugs the model never chose to investigate, so they don't yet show whether investigation
+helps: that needs harder, more spread-out bugs.
 
 ## Open pull requests automatically (GitHub Action)
 

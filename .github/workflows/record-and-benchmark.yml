@@ -55,4 +55,5 @@ jobs:
           git add recordings bench/results
           if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
           git commit -m "Save ${{ inputs.task }} results"
+          git pull --rebase origin main   # main may have moved while the job ran
           git push

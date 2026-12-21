@@ -1,0 +1,302 @@
+{
+  "n": 21,
+  "summary": {
+    "ochiai": {
+      "top1": 5,
+      "top3": 12,
+      "top5": 15,
+      "not_localized": 2,
+      "mean_exam": 0.728
+    },
+    "tarantula": {
+      "top1": 5,
+      "top3": 12,
+      "top5": 14,
+      "not_localized": 2,
+      "mean_exam": 0.744
+    },
+    "dstar": {
+      "top1": 2,
+      "top3": 8,
+      "top5": 13,
+      "not_localized": 2,
+      "mean_exam": 0.877
+    }
+  },
+  "rows": [
+    {
+      "case": "moving_average",
+      "category": "off-by-one",
+      "truth": [
+        5
+      ],
+      "executable_lines": 7,
+      "ranks": {
+        "ochiai": 5,
+        "tarantula": 5,
+        "dstar": 6
+      }
+    },
+    {
+      "case": "compound_interest",
+      "category": "wrong-variable",
+      "truth": [
+        4
+      ],
+      "executable_lines": 3,
+      "ranks": {
+        "ochiai": 3,
+        "tarantula": 3,
+        "dstar": 3
+      }
+    },
+    {
+      "case": "max_drawdown",
+      "category": "wrong-operator",
+      "truth": [
+        10
+      ],
+      "executable_lines": 9,
+      "ranks": {
+        "ochiai": 9,
+        "tarantula": 9,
+        "dstar": 9
+      }
+    },
+    {
+      "case": "lots_mutable_default",
+      "category": "mutable-default",
+      "truth": [
+        1
+      ],
+      "executable_lines": 3,
+      "ranks": {
+        "ochiai": null,
+        "tarantula": null,
+        "dstar": null
+      }
+    },
+    {
+      "case": "business_day",
+      "category": "boundary",
+      "truth": [
+        2
+      ],
+      "executable_lines": 3,
+      "ranks": {
+        "ochiai": 2,
+        "tarantula": 2,
+        "dstar": 2
+      }
+    },
+    {
+      "case": "trading_fee_tiers",
+      "category": "boundary",
+      "truth": [
+        7
+      ],
+      "executable_lines": 6,
+      "ranks": {
+        "ochiai": 2,
+        "tarantula": 2,
+        "dstar": 2
+      }
+    },
+    {
+      "case": "binary_search_hang",
+      "category": "infinite-loop",
+      "truth": [
+        10
+      ],
+      "executable_lines": 0,
+      "ranks": {
+        "ochiai": null,
+        "tarantula": null,
+        "dstar": null
+      }
+    },
+    {
+      "case": "top_words",
+      "category": "wrong-sort",
+      "truth": [
+        7
+      ],
+      "executable_lines": 7,
+      "ranks": {
+        "ochiai": 7,
+        "tarantula": 7,
+        "dstar": 7
+      }
+    },
+    {
+      "case": "flatten",
+      "category": "wrong-method",
+      "truth": [
+        5
+      ],
+      "executable_lines": 6,
+      "ranks": {
+        "ochiai": 1,
+        "tarantula": 1,
+        "dstar": 6
+      }
+    },
+    {
+      "case": "parse_amount",
+      "category": "logic",
+      "truth": [
+        8
+      ],
+      "executable_lines": 6,
+      "ranks": {
+        "ochiai": 6,
+        "tarantula": 6,
+        "dstar": 6
+      }
+    },
+    {
+      "case": "late_binding_closure",
+      "category": "closure",
+      "truth": [
+        2
+      ],
+      "executable_lines": 1,
+      "ranks": {
+        "ochiai": 1,
+        "tarantula": 1,
+        "dstar": 1
+      }
+    },
+    {
+      "case": "dedupe_missing_add",
+      "category": "missing-statement",
+      "truth": [
+        5
+      ],
+      "executable_lines": 6,
+      "ranks": {
+        "ochiai": 6,
+        "tarantula": 6,
+        "dstar": 6
+      }
+    },
+    {
+      "case": "portfolio_weights",
+      "category": "wrong-variable",
+      "truth": [
+        6
+      ],
+      "executable_lines": 4,
+      "ranks": {
+        "ochiai": 1,
+        "tarantula": 1,
+        "dstar": 3
+      }
+    },
+    {
+      "case": "loan_payment",
+      "category": "operator-precedence",
+      "truth": [
+        6
+      ],
+      "executable_lines": 5,
+      "ranks": {
+        "ochiai": 2,
+        "tarantula": 2,
+        "dstar": 4
+      }
+    },
+    {
+      "case": "fill_missing_falsy",
+      "category": "truthiness",
+      "truth": [
+        3
+      ],
+      "executable_lines": 1,
+      "ranks": {
+        "ochiai": 1,
+        "tarantula": 1,
+        "dstar": 1
+      }
+    },
+    {
+      "case": "shallow_copy",
+      "category": "aliasing",
+      "truth": [
+        3
+      ],
+      "executable_lines": 4,
+      "ranks": {
+        "ochiai": 4,
+        "tarantula": 4,
+        "dstar": 4
+      }
+    },
+    {
+      "case": "safe_ratio_swallow",
+      "category": "exception-handling",
+      "truth": [
+        5,
+        6
+      ],
+      "executable_lines": 4,
+      "ranks": {
+        "ochiai": 2,
+        "tarantula": 2,
+        "dstar": 4
+      }
+    },
+    {
+      "case": "dict_mutation",
+      "category": "iteration",
+      "truth": [
+        3
+      ],
+      "executable_lines": 4,
+      "ranks": {
+        "ochiai": 3,
+        "tarantula": 3,
+        "dstar": 3
+      }
+    },
+    {
+      "case": "vwap",
+      "category": "wrong-variable",
+      "truth": [
+        7
+      ],
+      "executable_lines": 5,
+      "ranks": {
+        "ochiai": 3,
+        "tarantula": 3,
+        "dstar": 3
+      }
+    },
+    {
+      "case": "daily_returns",
+      "category": "wrong-index",
+      "truth": [
+        4
+      ],
+      "executable_lines": 4,
+      "ranks": {
+        "ochiai": 1,
+        "tarantula": 1,
+        "dstar": 4
+      }
+    },
+    {
+      "case": "net_pnl_typo",
+      "category": "name-error",
+      "truth": [
+        7
+      ],
+      "executable_lines": 6,
+      "ranks": {
+        "ochiai": 4,
+        "tarantula": 6,
+        "dstar": 4
+      }
+    }
+  ]
+}

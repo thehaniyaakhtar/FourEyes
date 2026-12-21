@@ -98,7 +98,7 @@ Ablation configs: `naive` (just code + tests, one shot), `evidence` (+ tool evid
 
 - **Investigation tools.** Between replies the model can request one action: `OPEN path`, `SEARCH text`,
   `CALLERS name` (from an `ast` call graph) or `RUN node-id` (a single test in the sandbox). Results are fed
-  back as observations; the budget is 4 actions per attempt. Files it opens join the set it may edit.
+  back as observations; the budget is 2 actions per attempt by default (`--explore N`). Prompts are capped at about 14,000 characters (lowest-value evidence is trimmed first, never the most suspicious file) and the client paces calls to a tokens-per-minute budget (8,000 for Groq's free plan, override with `FOUREYES_TPM`). Files it opens join the set it may edit.
 - **Call chains.** `codemap.py` walks callers upward from each suspicious function, so the prompt says, for
   example, `test_bonds.py (2 tests) -> bonds.accrued_interest -> daycount.year_fraction (line 21)`.
 - **Targeted-first verification.** pytest's JUnit report (xunit1) includes each test's file, so FourEyes
@@ -112,6 +112,19 @@ Ablation configs: `naive` (just code + tests, one shot), `evidence` (+ tool evid
   then `foureyes/pr.py` creates a branch, applies the patch, commits as `foureyes[bot]`, pushes and opens a PR
   with the audit report. A `replay` provider plays back recorded replies so CI can test the whole Action
   without a key.
+
+## Security model
+
+| Threat | Mitigation | Remaining risk |
+|---|---|---|
+| Code reads the API key from its environment | Child processes get an empty environment | none for env vars |
+| Code reads the key from the parent process or secrets file (same OS user) | Public demo lock: a deployment that holds a key only runs trusted examples | a private deployment with custom code allowed is only as safe as the host |
+| Runaway code | CPU, memory and wall-clock limits per run | none known |
+| Malicious archives | `tarfile` `data` filter, links/devices dropped, size cap | none known |
+| Malicious dependencies | Off by default; wheels only (no install scripts), sanitised names, cap of 8 | wheel code still runs during tests |
+| Patch that cheats | Guardrails plus full-suite verification; human merges | subtle wrong-but-passing fixes, which the hidden-test benchmark measures |
+
+The production answer is a per-run container or microVM (gVisor, Firecracker) with no network and no secrets mounted.
 
 ## Design principles
 - **Evaluation-first:** held-out (hidden) tests, ablations, three localization formulas compared with

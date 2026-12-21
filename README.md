@@ -50,7 +50,7 @@ fixed-income and risk library with planted bugs:
 | Size and time | Up to 2 MB, 150 Python files, 60 s per suite run | Free hosting stays responsive |
 | Fast checking | A patch first runs only the **affected tests** (previously failing tests plus every test that executed a changed line). If they fail it is rejected in seconds; if they pass, the full suite confirms | Bad patches fail fast; good ones still get the full check |
 | Model context | The 3 most suspicious files, the **call chain** from failing tests to the suspicious code, and the failing test files (read-only) | Enough to reason about cross-file bugs without sending the whole repo |
-| Investigation | The model may take up to 4 actions per attempt: `OPEN` a file, `SEARCH` the code, list `CALLERS` of a function, `RUN` one test. Files it opens become editable | It investigates like a developer instead of guessing from a fixed snapshot |
+| Investigation | The model may take up to 2 actions per attempt (configurable; each action re-sends the prompt, which matters on free tiers): `OPEN` a file, `SEARCH` the code, list `CALLERS` of a function, `RUN` one test. Files it opens become editable | It investigates like a developer instead of guessing from a fixed snapshot |
 | Changing the repo | The web app returns a patch. The GitHub Action opens a **pull request**. Nothing is ever merged automatically | The four-eyes principle: a human is the approver |
 
 If a repo is outside these limits, FourEyes stops with a specific reason (too big, needs numpy and installs
@@ -88,6 +88,21 @@ Actions to create and approve pull requests"**.
 
 FourEyes' own CI runs this Action on every push against ledgerkit, with recorded model replies
 (`provider: replay`), so the Action is tested end to end on GitHub's machines without an API key.
+
+## Built to survive a live demo
+
+- **Public demo lock.** Code FourEyes runs shares the server with the app's API key, and a process-level
+  sandbox can't completely hide that key from determined code on shared hosting. So when a deployment has its
+  own key, it only runs the built-in examples and the ledgerkit demo repos, and says why. Your own code runs
+  locally, in the GitHub Action, or on a deployment without a server key, where visitors bring their own keys.
+  To opt out on a private deployment, set `FOUREYES_ALLOW_CUSTOM_CODE = "true"`.
+- **Recorded runs.** `python -m bench.record_demos` saves real model replies for every demo into `recordings/`.
+  The app then offers **Replay recorded run**: download, tests, ranking and verification still run live, and only
+  the model replies are replayed, labelled with the model and date. That covers a provider outage or a rate limit
+  mid-presentation.
+- **Free-tier pacing.** Prompts are capped at about 3,500 tokens (lowest-value evidence is trimmed first, never the
+  most suspicious file), the client paces calls to a tokens-per-minute budget (8,000 for Groq's free plan), and
+  rate-limited calls are retried using the server's `retry-after` header.
 
 ## What happens when you click "Find and fix the bug"
 
@@ -183,7 +198,7 @@ Exit code is 0 when a verified fix is found, so it can gate a script or CI job.
 
 **GitHub Actions**
 
-- `CI` runs on every push: lint, 36 unit tests, benchmark integrity, the fault-localization benchmark, and a run of the GitHub Action itself against ledgerkit.
+- `CI` runs on every push: lint, 39 unit tests, benchmark integrity, the fault-localization benchmark, and a run of the GitHub Action itself against ledgerkit.
 - `Autofix` is run by hand from the Actions tab: paste a repo link (or pick a benchmark bug), the agent
   fixes it, and the audit report and patch appear in the run summary and as downloadable artifacts. It needs
   a `GROQ_API_KEY` repository secret.
@@ -204,10 +219,12 @@ foureyes/
   codemap.py            ast-based call graph: call chains and the CALLERS tool
   deps.py               opt-in, wheels-only, cached dependency installs
   pr.py                 opens a pull request with the verified patch (used by the Action)
+  recordings.py         save and replay real model replies for demos
   guardrails.py         test-gaming, signature and rewrite-size checks
   report.py             audit trail (Markdown and JSON)
   ui.py                 HTML/CSS components for the app
   __main__.py           command-line interface
+recordings/             recorded demo runs (create with python -m bench.record_demos)
 bench/                  21 single-file cases, 3 repo cases, integrity check, evaluation harness, results
 tests/                  unit tests (the LLM is faked, so no key needed)
 .github/workflows/      CI (including an Action smoke test) and on-demand autofix

@@ -150,6 +150,11 @@ details.fp-out pre{font-family:var(--mono);font-size:12px;background:#FBFCFD;bor
 .fp-verdict p{margin:0;font-size:16px;line-height:1.55;max-width:62ch;}
 
 .fp-verdict .fp-sign{margin-top:12px;max-width:560px;grid-template-columns:90px 1fr 22px;}
+.fp-acts{margin:0;padding-left:20px;}
+.fp-acts li{margin:0 0 4px;}
+.fp-acts code{font-family:var(--mono);font-size:12.5px;background:#EEF1F6;padding:1px 6px;border-radius:3px;margin-right:8px;}
+.fp-acts span{color:var(--ink2);font-size:13px;}
+.fp-chain{font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:0;padding-left:18px;}
 .fp-limits{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:6px;font-size:14px;max-width:78ch;}
 .fp-limits li{padding-left:18px;position:relative;line-height:1.5;color:var(--ink2);}
 .fp-limits li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;border:2px solid var(--gold);border-radius:50%;}
@@ -280,14 +285,22 @@ def attempt_card(a) -> str:
     if v and not a.accepted and v.output.strip():
         out = (f"<details class='fp-out'><summary>Test output sent back to the model</summary>"
                f"<pre>{e(v.output[-1500:])}</pre></details>")
+    actions = getattr(a, "actions", [])
+    investigation = ""
+    if actions:
+        items = "".join(f"<li><code>{e(act)}</code><span>{e(obs)}</span></li>" for act, obs in actions)
+        investigation = f"<dt>Investigated</dt><dd><ol class='fp-acts'>{items}</ol></dd>"
+    quick = f"<dt>Affected tests</dt><dd>{e(a.targeted)}</dd>" if getattr(a, "targeted", "") else ""
     return f"""
 <div class="fp-sheet fp-attempt">
   {stamp(a.accepted, small, fresh=True)}
   <h3>Attempt {a.number}</h3>
   <p class="fp-hyp">{e(a.hypothesis)}</p>
   <dl class="fp-kv">
+    {investigation}
     <dt>Suspected lines</dt><dd>{e(', '.join(map(str, a.buggy_lines)) or 'not given')}</dd>
     <dt>Why</dt><dd>{e(a.explanation or 'not given')}</dd>
+    {quick}
     <dt>Time</dt><dd>{a.seconds:.1f} s</dd>
   </dl>
   {diff(a.diff) if a.diff else ''}

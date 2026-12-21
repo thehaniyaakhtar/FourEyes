@@ -107,6 +107,10 @@ with tab_repo:
     demo = st.selectbox("Try a demo repo with a planted bug, or use your own", list(DEMOS))
     repo_url = st.text_input("GitHub link", value=DEMOS[demo], key=f"url_{demo}",
                              placeholder="https://github.com/owner/repo or .../tree/branch")
+    o1, o2 = st.columns(2)
+    explore_on = o1.toggle("Let the model investigate (open files, search, run single tests)", value=True)
+    deps_on = o2.toggle("Install dependencies (pre-built wheels only)", value=False,
+                        help="Up to 8 packages, cached between runs. Packages that need compiling are refused.")
     runs = st.session_state.setdefault("runs", 0)
     limit_hit = runs >= MAX_RUNS_PER_SESSION and not user_key
     go_repo = st.button("Find and fix the bug", type="primary", disabled=limit_hit or not repo_url.strip(),
@@ -115,7 +119,7 @@ with tab_repo:
         st.info("This demo session has used its free runs. Add your own API key in the sidebar to keep going.")
 
     if go_repo and (model := get_model()):
-        cfg = RepoConfig(max_attempts=max_attempts)
+        cfg = RepoConfig(max_attempts=max_attempts, explore_steps=4 if explore_on else 0, install_deps=deps_on)
         states, notes = ["active", "", "", "", ""], ["downloading…", "", "", "", ""]
         step_slot, ev_slot = st.empty(), st.empty()
         parts: list[str] = []
@@ -154,17 +158,26 @@ with tab_repo:
                 if top and top.file in source_text:
                     parts.append(f"<dl class='fp-kv'><dt>Hottest file</dt><dd><code>{ui.e(top.file)}</code></dd></dl>"
                                  + ui.heatmap(source_text[top.file], [x for x in rk if x.file == top.file]))
+                if ev.get("chains"):
+                    parts.append("<dl class='fp-kv'><dt>Call chain</dt><dd><ul class='fp-chain'>" +
+                                 "".join(f"<li>{ui.e(c)}</li>" for c in ev["chains"][:3]) + "</ul></dd></dl>")
                 parts.append(f"<dl class='fp-kv'><dt>Sent to the model</dt><dd>{ui.e(', '.join(files))} and the "
                              "failing test files (read-only)</dd></dl>")
+            elif kind == "deps":
+                how = "from cache" if ev["cached"] else f"in {ev['seconds']:.0f} s"
+                parts.append(f"<dl class='fp-kv'><dt>Dependencies</dt><dd>installed {ui.e(', '.join(ev['packages']))} "
+                             f"as pre-built wheels {how}</dd></dl>")
+            elif kind == "action":
+                stage(3, "active", f"investigating: {ev['action'].split()[0].lower()}")
             elif kind == "lint" and ev["findings"]:
                 parts.append("<dl class='fp-kv'><dt>Static analysis</dt><dd>" +
                              "<br>".join(ui.e(x) for x in ev["findings"][:8]) + "</dd></dl>")
             elif kind == "step" and "asking" in ev["text"]:
                 stage(3, "active", ev["text"].split(":")[0].lower() + "…")
                 stage(4, "", "")
-            elif kind == "step" and "applying" in ev["text"]:
+            elif kind == "step" and ("affected tests" in ev["text"] or "full suite" in ev["text"]):
                 stage(3, "done", "patch received")
-                stage(4, "active", "re-running suite…")
+                stage(4, "active", "affected tests…" if "affected" in ev["text"] else "full suite…")
             elif kind == "attempt":
                 a = ev["attempt"]
                 if a.verification is None:
@@ -359,6 +372,22 @@ with tab_bench:
         st.html("<div class='fp-sheet'><h3>Agent ablation</h3><p class='fp-sub'>Not run yet. Run "
                 "<code>python -m bench.run_eval</code> with an API key and commit <code>bench/results/</code>."
                 "</p></div>")
+    repo_sbfl = load_json("repo_sbfl.json")
+    repo_agent_res = load_json("repo_agent.json")
+    if repo_sbfl:
+        rows = [[r["case"], r["bug"], r["rank"] or "not ranked", r["executed_lines"],
+                 "yes" if r["bug_file_sent"] else "no"] for r in repo_sbfl["rows"]]
+        extra = ""
+        if repo_agent_res:
+            extra = ui.table(["Configuration", "Fixed", "Correct root cause", "First guess on bug line",
+                              "Calls per bug"],
+                             [[n, f"{c['fixed']}/{c['n']}", f"{c['correct']}/{c['n']}", f"{c['loc1']}/{c['n']}",
+                               c["calls_per_case"]] for n, c in repo_agent_res["configs"].items()])
+        st.html("<div class='fp-sheet'><h3>Repo mode on ledgerkit</h3><p class='fp-sub'>Where the real bug line "
+                "ranks among every executed line in the repository, before any AI is involved.</p>"
+                + ui.table(["Case", "Bug", "Rank", "Executed lines", "Bug file sent to model"], rows)
+                + (f"<p class='fp-sub' style='margin-top:14px'>Fixed context vs. an investigating agent:</p>{extra}"
+                   if extra else "") + "</div>")
     if sbfl:
         s = sbfl["summary"]
         bar_rows = [(f, s[f]["top3"], sbfl["n"]) for f in s]

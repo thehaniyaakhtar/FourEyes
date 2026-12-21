@@ -5,8 +5,12 @@ name: Autofix (run the agent)
 on:
   workflow_dispatch:
     inputs:
+      repo_url:
+        description: "Optional: a public GitHub repo to fix instead (e.g. https://github.com/thehaniyaakhtar/ledgerkit)"
+        type: string
+        default: ""
       case:
-        description: Benchmark bug to debug
+        description: Benchmark bug to debug (used when no repo link is given)
         type: choice
         default: vwap
         options:
@@ -54,13 +58,21 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           CASE: ${{ inputs.case }}
-        run: python -m foureyes --case "$CASE" --report audit.md
+          REPO_URL: ${{ inputs.repo_url }}
+        run: |
+          if [ -n "$REPO_URL" ]; then
+            python -m foureyes --repo "$REPO_URL" --patch fix.patch --report audit.md
+          else
+            python -m foureyes --case "$CASE" --report audit.md
+          fi
       - name: Publish the audit report to the run summary
         if: always()
         run: test -f audit.md && cat audit.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: foureyes-audit-${{ inputs.case }}
-          path: audit.md
+          name: foureyes-audit
+          path: |
+            audit.md
+            fix.patch
           if-no-files-found: ignore

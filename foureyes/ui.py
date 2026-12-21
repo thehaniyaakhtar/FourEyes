@@ -115,7 +115,8 @@ textarea{font-family:var(--mono) !important;font-size:13px !important;line-heigh
 .fp-sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:20px 22px;margin:0 0 18px;}
 .fp-sheet h3{font-family:'IBM Plex Sans Condensed',sans-serif !important;font-weight:700;font-size:19px;margin:0 0 10px;}
 .fp-kv{display:grid;grid-template-columns:150px 1fr;gap:6px 18px;font-size:14.5px;line-height:1.55;margin:4px 0 12px;}
-.fp-kv dt{color:var(--ink2);}
+.fp-kv dt{color:var(--ink2);overflow-wrap:anywhere;}
+.fp-kv dd{overflow-wrap:anywhere;}
 .fp-kv dd{margin:0;}
 .fp-hyp{font-size:17px;line-height:1.5;margin:0 0 12px;max-width:75ch;}
 .fp-attempt{position:relative;padding-right:170px;}
@@ -136,6 +137,7 @@ textarea{font-family:var(--mono) !important;font-size:13px !important;line-heigh
 .fp-code td.sc{color:#6B7689;width:1%;font-size:11px;}
 .fp-code tr.add td{background:#E7F4EC;} .fp-code tr.del td{background:#FBE9E7;}
 .fp-code tr.hunk td{color:#6B7689;background:#F1F4F8;}
+.fp-code tr.file td{font-weight:500;color:var(--ink);background:#E6EAF0;border-top:1px solid var(--rule);}
 .fp-code .guess{color:var(--reject);font-weight:500;}
 .fp-flag{font-size:13.5px;padding:7px 10px;border-left:3px solid var(--reject);background:#FDF3F2;margin:6px 0;}
 .fp-flag.warn{border-left-color:#B7791F;background:#FDF8EC;}
@@ -148,13 +150,20 @@ details.fp-out pre{font-family:var(--mono);font-size:12px;background:#FBFCFD;bor
 .fp-verdict p{margin:0;font-size:16px;line-height:1.55;max-width:62ch;}
 
 .fp-verdict .fp-sign{margin-top:12px;max-width:560px;grid-template-columns:90px 1fr 22px;}
+.fp-limits{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:6px;font-size:14px;max-width:78ch;}
+.fp-limits li{padding-left:18px;position:relative;line-height:1.5;color:var(--ink2);}
+.fp-limits li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;border:2px solid var(--gold);border-radius:50%;}
+.fp-lines{width:100%;border-collapse:collapse;font-size:13.5px;margin:4px 0 12px;}
+.fp-lines td{padding:5px 8px;border-bottom:1px solid var(--rule);}
+.fp-lines td code{font-family:var(--mono);font-size:12.5px;}
+.fp-lines td.sc{font-variant-numeric:tabular-nums;width:60px;}
 .fp-bars{display:grid;grid-template-columns:110px 1fr 54px;gap:8px 14px;align-items:center;font-size:14px;}
 .fp-bar{height:12px;background:#E6EAF0;border-radius:2px;overflow:hidden;}
 .fp-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ink),#2F4A86);}
 .fp-table{width:100%;border-collapse:collapse;font-size:14px;background:var(--sheet);}
 .fp-table th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px;}
 .fp-table td{border-bottom:1px solid var(--rule);padding:7px 10px;font-variant-numeric:tabular-nums;}
-@media (max-width:820px){.fp-hero{grid-template-columns:1fr;gap:28px;}.fp-hero h1{font-size:40px;}.fp-stats{grid-template-columns:1fr 1fr;}.fp-stat{border-bottom:1px solid var(--rule);}.fp-demo{font-size:10.5px;padding:12px 10px 64px;}.fp-demo::before{display:none;}.fp-hero p{font-size:16px;}
+@media (max-width:820px){.fp-limits{grid-template-columns:1fr;}.fp-hero{grid-template-columns:1fr;gap:28px;}.fp-hero h1{font-size:40px;}.fp-stats{grid-template-columns:1fr 1fr;}.fp-stat{border-bottom:1px solid var(--rule);}.fp-demo{font-size:10.5px;padding:12px 10px 64px;}.fp-demo::before{display:none;}.fp-hero p{font-size:16px;}
   .fp-steps{grid-template-columns:1fr 1fr;}.fp-attempt{padding-right:22px;padding-top:70px;}
   .fp-kv{grid-template-columns:1fr;}}
 </style>
@@ -180,7 +189,7 @@ def hero(stats: list[tuple[str, str]], model: str) -> str:
     <h1>No AI fix ships without a second pair of eyes.</h1>
     <p>Banks never let one person make and approve a change. FourEyes applies that rule to AI-written code:
     the <b>model proposes</b> a fix, your <b>tests and guardrails check</b> it, and a <b>human approves</b>
-    with a full audit record.</p>
+    with a full audit record. Point it at a GitHub repo or a single file.</p>
   </div>
   <div class="fp-demo" aria-label="Animated example: a VWAP bug is fixed by the model and checked by the tests">
     <div class="bar"><b>vwap.py</b><span>test_weighted failing</span></div>
@@ -198,9 +207,18 @@ def hero(stats: list[tuple[str, str]], model: str) -> str:
 <div class="fp-stats">{cells}</div>"""
 
 
-def steps(states: list[str], notes: list[str]) -> str:
+REPO_STAGES = [
+    ("Fetch repo", "from GitHub"),
+    ("Run test suite", "with coverage"),
+    ("Locate", "across all files"),
+    ("Propose fix", "LLM hypothesis"),
+    ("Verify", "full suite + guardrails"),
+]
+
+
+def steps(states: list[str], notes: list[str], stages: list[tuple[str, str]] = STAGES) -> str:
     cells = []
-    for i, ((title, sub), state, note) in enumerate(zip(STAGES, states, notes, strict=True), 1):
+    for i, ((title, sub), state, note) in enumerate(zip(stages, states, notes, strict=True), 1):
         cells.append(f"<div class='fp-step {state}'><span class='n'>{i}</span><b>{e(title)}</b>"
                      f"<span>{e(note or sub)}</span></div>")
     return f"<div class='fp-steps' role='list' aria-label='Pipeline progress'>{''.join(cells)}</div>"
@@ -223,12 +241,26 @@ def heatmap(source: str, ranking, guess: set[int] | None = None) -> str:
 def diff(text: str) -> str:
     rows = []
     for line in text.splitlines():
-        if line.startswith(("---", "+++")):
+        if line.startswith("--- "):
+            continue
+        if line.startswith("+++ "):
+            path = line[4:].removeprefix("b/")
+            rows.append(f"<tr class='file'><td>{e(path)}</td></tr>")
             continue
         cls = "hunk" if line.startswith("@@") else "add" if line.startswith("+") else \
             "del" if line.startswith("-") else ""
         rows.append(f"<tr class='{cls}'><td>{e(line) or ' '}</td></tr>")
     return f"<div class='fp-code'><table>{''.join(rows)}</table></div>"
+
+
+def limits(items: list[str]) -> str:
+    return "<ul class='fp-limits'>" + "".join(f"<li>{e(x)}</li>" for x in items) + "</ul>"
+
+
+def suspicious_table(rows: list[tuple[str, float, str]]) -> str:
+    body = "".join(f"<tr><td>{e(loc)}</td><td class='sc'>{sc:.2f}</td><td><code>{e(code)}</code></td></tr>"
+                   for loc, sc, code in rows)
+    return f"<table class='fp-lines'>{body}</table>"
 
 
 def stamp(ok: bool, small: str, fresh: bool = False) -> str:
@@ -239,7 +271,8 @@ def stamp(ok: bool, small: str, fresh: bool = False) -> str:
 
 def attempt_card(a) -> str:
     v = a.verification
-    small = v.summary() if v else "no code returned"
+    blocked = any(f.blocking for f in a.flags)
+    small = v.summary() if v else ("blocked by guardrails" if blocked else "no code returned")
     if v and v.all_passed and not a.accepted:
         small = "blocked by guardrails"
     flags = "".join(f"<div class='fp-flag{'' if f.blocking else ' warn'}'>{e(str(f))}</div>" for f in a.flags)

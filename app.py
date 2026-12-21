@@ -13,6 +13,8 @@ from foureyes import ui
 from foureyes.agent import AgentConfig, debug
 from foureyes.llm import PROVIDERS, OpenAICompatModel
 from foureyes.report import run_id, to_json, to_markdown
+from foureyes.repo import LIMITS
+from foureyes.repo_agent import RepoConfig, debug_repo
 
 ROOT = Path(__file__).parent
 RESULTS = ROOT / "bench" / "results"
@@ -73,7 +75,133 @@ if sbfl:
 stats.append(("Guardrail checks on every patch", "3"))
 st.html(ui.hero(stats, model_name or PROVIDERS[provider]["default_model"]))
 
-tab_debug, tab_bench, tab_how = st.tabs(["Debug a bug", "Benchmark", "How it works"])
+tab_repo, tab_debug, tab_bench, tab_how = st.tabs(["Fix a GitHub repo", "Debug a snippet", "Benchmark", "How it works"])
+
+DEMOS = {
+    "ledgerkit (main): bond accrued interest is wrong": "https://github.com/thehaniyaakhtar/ledgerkit",
+    "ledgerkit (bug/fx-cross-rate): currency conversion is wrong":
+        "https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/fx-cross-rate",
+    "ledgerkit (bug/var-off-by-one): Value-at-Risk is understated":
+        "https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/var-off-by-one",
+    "My own repo": "",
+}
+
+
+def get_model():
+    key = user_key.strip() or secret(PROVIDERS[provider]["key_env"])
+    if not key:
+        st.error(f"No API key for {provider}. Paste one in the sidebar: Groq keys are free at "
+                 "console.groq.com/keys.")
+        return None
+    st.session_state.runs = st.session_state.get("runs", 0) + 1
+    return OpenAICompatModel(provider, key, model_name.strip() or None)
+
+
+# ---------------------------------------------------------------------- repo --
+
+with tab_repo:
+    st.html("<div class='fp-section'>Fix a GitHub repo</div>"
+            "<p class='fp-sub'>Paste a link to a public repository. FourEyes runs its test suite, finds the most "
+            "suspicious lines across every file, and returns a verified patch for you to review.</p>"
+            "<div class='fp-sheet'><h3>What repo mode can handle</h3>" + ui.limits(LIMITS) + "</div>")
+    demo = st.selectbox("Try a demo repo with a planted bug, or use your own", list(DEMOS))
+    repo_url = st.text_input("GitHub link", value=DEMOS[demo], key=f"url_{demo}",
+                             placeholder="https://github.com/owner/repo or .../tree/branch")
+    runs = st.session_state.setdefault("runs", 0)
+    limit_hit = runs >= MAX_RUNS_PER_SESSION and not user_key
+    go_repo = st.button("Find and fix the bug", type="primary", disabled=limit_hit or not repo_url.strip(),
+                        key="go_repo")
+    if limit_hit:
+        st.info("This demo session has used its free runs. Add your own API key in the sidebar to keep going.")
+
+    if go_repo and (model := get_model()):
+        cfg = RepoConfig(max_attempts=max_attempts)
+        states, notes = ["active", "", "", "", ""], ["downloading…", "", "", "", ""]
+        step_slot, ev_slot = st.empty(), st.empty()
+        parts: list[str] = []
+        report = None
+        source_text: dict[str, str] = {}
+
+        def stage(i: int, state: str, note: str = "") -> None:
+            states[i], notes[i] = state, note
+            step_slot.html(ui.steps(states, notes, ui.REPO_STAGES))
+
+        stage(0, "active", "downloading…")
+        for ev in debug_repo(repo_url.strip(), model, cfg):
+            kind = ev["type"]
+            if kind == "repo":
+                info = ev["info"]
+                stage(0, "done", f"{len(info.source_files)} source, {len(info.test_files)} test files")
+                stage(1, "active", "running…")
+                source_text = {f: (info.root / f).read_text(errors="ignore") for f in info.source_files}
+            elif kind == "initial_run":
+                r = ev["run"]
+                stage(1, "done" if r.tests else "failed", r.summary())
+                failing = "".join(f"<dt>{ui.e(t.name.split('.')[-1])}</dt><dd>{ui.e(t.message[:200])}</dd>"
+                                  for t in r.tests if t.outcome in ("failed", "error"))
+                parts.append(f"<h3>Evidence</h3><dl class='fp-kv'><dt>Test suite</dt><dd>{ui.e(r.summary())}</dd>"
+                             f"{failing}</dl>")
+            elif kind == "ranking":
+                rk, files = ev["ranking"], ev["files"]
+                top = rk[0] if rk else None
+                stage(2, "done", f"top: {top.file.split('/')[-1]}:{top.line}" if top else "no signal")
+                rows = []
+                for x in [x for x in rk if x.score > 0][:6]:
+                    lines = source_text.get(x.file, "").splitlines()
+                    rows.append((f"{x.file}:{x.line}", x.score, lines[x.line - 1].strip() if x.line <= len(lines) else ""))
+                parts.append("<dl class='fp-kv'><dt>Most suspicious</dt><dd>Lines run mostly by failing tests, "
+                             "across every file in the repo.</dd></dl>" + ui.suspicious_table(rows))
+                if top and top.file in source_text:
+                    parts.append(f"<dl class='fp-kv'><dt>Hottest file</dt><dd><code>{ui.e(top.file)}</code></dd></dl>"
+                                 + ui.heatmap(source_text[top.file], [x for x in rk if x.file == top.file]))
+                parts.append(f"<dl class='fp-kv'><dt>Sent to the model</dt><dd>{ui.e(', '.join(files))} and the "
+                             "failing test files (read-only)</dd></dl>")
+            elif kind == "lint" and ev["findings"]:
+                parts.append("<dl class='fp-kv'><dt>Static analysis</dt><dd>" +
+                             "<br>".join(ui.e(x) for x in ev["findings"][:8]) + "</dd></dl>")
+            elif kind == "step" and "asking" in ev["text"]:
+                stage(3, "active", ev["text"].split(":")[0].lower() + "…")
+                stage(4, "", "")
+            elif kind == "step" and "applying" in ev["text"]:
+                stage(3, "done", "patch received")
+                stage(4, "active", "re-running suite…")
+            elif kind == "attempt":
+                a = ev["attempt"]
+                if a.verification is None:
+                    stage(3, "done" if a.files else "failed", "patch received" if a.files else "no patch")
+                stage(4, "done" if a.accepted else "failed", "verified" if a.accepted else "rejected")
+                st.html(ui.attempt_card(a))
+            elif kind == "error":
+                idx = next((i for i, x in enumerate(states) if x in ("active", "")), 0)
+                stage(idx, "failed", "stopped")
+                st.error(ev["text"])
+            elif kind == "done":
+                report = ev["report"]
+            if parts:
+                ev_slot.html("<div class='fp-sheet'>" + "".join(parts) + "</div>")
+
+        if report and report.initial_run is not None:
+            if report.fixed and not report.attempts:
+                st.html(ui.verdict(True, "no change", report.note))
+            elif report.fixed:
+                a = report.final_attempt
+                st.html(ui.verdict(True, a.verification.summary(),
+                                   f"The patch fixes the failing tests without breaking any others "
+                                   f"({a.verification.summary()}). Maker and checker have signed; the last "
+                                   "signature is yours.", maker=model.name,
+                                   checker=f"{a.verification.summary()}, guardrails clear"))
+                st.code("git apply foureyes-fix.patch", language="bash")
+            elif report.attempts:
+                st.html(ui.verdict(False, "no verified fix", report.note + " The audit report has the evidence.",
+                                   maker=model.name, checker="rejected every proposed patch"))
+            rid = run_id(repo_url, "")
+            c1, c2, c3, _ = st.columns([1, 1, 1, 2])
+            if report.fixed and report.final_source:
+                c1.download_button("Download fix.patch", report.final_source, "foureyes-fix.patch")
+            c2.download_button("Audit report (.md)", to_markdown(report, "", cfg), f"foureyes-{rid}.md",
+                               key="repo_md")
+            c3.download_button("Audit report (.json)", to_json(report, "", cfg), f"foureyes-{rid}.json",
+                               key="repo_json")
 
 # --------------------------------------------------------------------- debug --
 
@@ -97,7 +225,7 @@ with tab_debug:
 
     runs = st.session_state.setdefault("runs", 0)
     limit_hit = runs >= MAX_RUNS_PER_SESSION and not user_key
-    go = st.button("Find and fix the bug", type="primary", disabled=limit_hit)
+    go = st.button("Find and fix the bug", type="primary", disabled=limit_hit, key="go_snippet")
     if limit_hit:
         st.info("This demo session has used its free runs. Add your own API key in the sidebar to keep going.")
 
@@ -279,6 +407,9 @@ score high. It is a cheap statistical prior for the model.</dd>
 complete corrected file in a strict format. Any OpenAI-compatible provider works.</dd>
 <dt>Verification</dt><dd>The patch must pass every test. Guardrails then reject patches that hard-code values
 from the test assertions or change a function's signature. Rejections go back to the model.</dd>
+<dt>Repo mode</dt><dd>Downloads a public GitHub repo (no dependency installs), runs the whole suite with
+per-test coverage, ranks lines across every file, sends only the 3 most suspicious files to the model, and
+verifies the patch against the full suite. The output is a patch you apply with git.</dd>
 <dt>Audit trail</dt><dd>Every run exports a report: inputs hash, model, evidence, each hypothesis and diff,
 verification and guardrail results, and a decision that still requires human approval.</dd>
 </dl></div>""")

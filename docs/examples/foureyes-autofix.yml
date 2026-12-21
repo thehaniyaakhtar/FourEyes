@@ -1,0 +1,32 @@
+# Copy to .github/workflows/foureyes-autofix.yml in your repo.
+# Needs: a GROQ_API_KEY repository secret, and Settings > Actions > General >
+# "Allow GitHub Actions to create and approve pull requests" switched on.
+name: FourEyes autofix
+
+on:
+  workflow_run:
+    workflows: [CI]          # the name of your test workflow
+    types: [completed]
+  workflow_dispatch:         # or run it by hand from the Actions tab
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  autofix:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install your project's dependencies
+        run: pip install pytest -r requirements.txt || pip install pytest
+      - uses: thehaniyaakhtar/FourEyes@main
+        with:
+          api-key: ${{ secrets.GROQ_API_KEY }}
+          base-branch: ${{ github.event.workflow_run.head_branch || github.ref_name }}

@@ -1,0 +1,96 @@
+name: FourEyes autofix
+description: >-
+  When tests fail, FourEyes finds the most suspicious code, has an LLM propose a fix, verifies it against your
+  test suite and guardrails, and opens a pull request for a human to review. It never merges anything.
+author: thehaniyaakhtar
+branding:
+  icon: eye
+  color: blue
+
+inputs:
+  api-key:
+    description: API key for the model provider (e.g. secrets.GROQ_API_KEY)
+    required: false
+    default: ""
+  provider:
+    description: groq, gemini, openai, or replay (recorded replies, for testing)
+    default: groq
+  model:
+    description: Model ID (optional; each provider has a default)
+    default: ""
+  path:
+    description: Folder of the repository to fix
+    default: "."
+  attempts:
+    description: Maximum fix attempts
+    default: "3"
+  explore:
+    description: Investigation actions per attempt (0 disables)
+    default: "4"
+  open-pr:
+    description: Open a pull request when a verified fix is found
+    default: "true"
+  base-branch:
+    description: Branch the pull request targets (defaults to the checked-out branch)
+    default: ""
+  github-token:
+    description: Token used to push the branch and open the pull request
+    default: ${{ github.token }}
+
+outputs:
+  fixed:
+    description: "'true' when a verified fix was found"
+    value: ${{ steps.run.outputs.fixed }}
+  pr-url:
+    description: URL of the opened pull request, if any
+    value: ${{ steps.pr.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install FourEyes
+      shell: bash
+      run: python -m pip install --quiet -r "$GITHUB_ACTION_PATH/requirements.txt"
+
+    - name: Find, fix and verify
+      id: run
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        FE_KEY: ${{ inputs.api-key }}
+        FE_PROVIDER: ${{ inputs.provider }}
+        FE_MODEL: ${{ inputs.model }}
+        FE_PATH: ${{ inputs.path }}
+        FE_ATTEMPTS: ${{ inputs.attempts }}
+        FE_EXPLORE: ${{ inputs.explore }}
+      run: |
+        case "$FE_PROVIDER" in
+          groq)   export GROQ_API_KEY="$FE_KEY" ;;
+          gemini) export GEMINI_API_KEY="$FE_KEY" ;;
+          openai) export OPENAI_API_KEY="$FE_KEY" ;;
+        esac
+        out="$RUNNER_TEMP/foureyes"; mkdir -p "$out"
+        set +e
+        python -m foureyes --repo "$FE_PATH" --allow-installed --provider "$FE_PROVIDER" \
+          ${FE_MODEL:+--model "$FE_MODEL"} --attempts "$FE_ATTEMPTS" --explore "$FE_EXPLORE" \
+          --patch "$out/fix.patch" --report "$out/audit.md"
+        code=$?
+        set -e
+        if [ "$code" = "0" ] && [ -s "$out/fix.patch" ]; then echo "fixed=true" >> "$GITHUB_OUTPUT"; else echo "fixed=false" >> "$GITHUB_OUTPUT"; fi
+        [ -f "$out/audit.md" ] && cat "$out/audit.md" >> "$GITHUB_STEP_SUMMARY" || true
+
+    - name: Open a pull request
+      id: pr
+      if: steps.run.outputs.fixed == 'true' && inputs.open-pr == 'true'
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        FE_BASE: ${{ inputs.base-branch }}
+        FE_PATH: ${{ inputs.path }}
+        FE_MODEL: ${{ inputs.provider }}${{ inputs.model && ':' }}${{ inputs.model }}
+      run: |
+        url=$(python -m foureyes.pr --repo "$FE_PATH" --patch "$RUNNER_TEMP/foureyes/fix.patch" \
+          --report "$RUNNER_TEMP/foureyes/audit.md" ${FE_BASE:+--base "$FE_BASE"} --maker "$FE_MODEL" | tail -1)
+        echo "url=${url#Opened }" >> "$GITHUB_OUTPUT"
+        echo "$url" >> "$GITHUB_STEP_SUMMARY"

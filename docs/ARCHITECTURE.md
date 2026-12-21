@@ -94,6 +94,25 @@ Ablation configs: `naive` (just code + tests, one shot), `evidence` (+ tool evid
    download is never modified. The result is a unified diff with `a/` and `b/` prefixes, so `git apply` works
    (a unit test applies it with real git).
 
+## Upgrades to repo mode
+
+- **Investigation tools.** Between replies the model can request one action: `OPEN path`, `SEARCH text`,
+  `CALLERS name` (from an `ast` call graph) or `RUN node-id` (a single test in the sandbox). Results are fed
+  back as observations; the budget is 4 actions per attempt. Files it opens join the set it may edit.
+- **Call chains.** `codemap.py` walks callers upward from each suspicious function, so the prompt says, for
+  example, `test_bonds.py (2 tests) -> bonds.accrued_interest -> daycount.year_fraction (line 21)`.
+- **Targeted-first verification.** pytest's JUnit report (xunit1) includes each test's file, so FourEyes
+  rebuilds runnable node ids. A patch first runs the previously failing tests plus every test whose coverage
+  touched a changed line; only if those pass does the full suite run.
+- **Wheels-only dependencies.** Requirements come from `requirements.txt` / `pyproject.toml`, or from imports
+  mapped to package names. They're sanitised (plain names and version specifiers only), capped at 8, installed
+  with `uv pip install --only-binary :all: --target <cache>` in an environment with no secrets, and cached
+  by a hash of the requirement list.
+- **GitHub Action.** `action.yml` runs the CLI with `--allow-installed` (trust the workflow's own installs),
+  then `foureyes/pr.py` creates a branch, applies the patch, commits as `foureyes[bot]`, pushes and opens a PR
+  with the audit report. A `replay` provider plays back recorded replies so CI can test the whole Action
+  without a key.
+
 ## Design principles
 - **Evaluation-first:** held-out (hidden) tests, ablations, three localization formulas compared with
   standard metrics (top-k, EXAM score).

@@ -30,7 +30,7 @@ git apply foureyes-fix.patch
 In the demo above the failing tests are in `test_bonds.py`, but line 21 of `daycount.py` ranks first.
 The error shows up in one file and the cause is in another, and the statistics find the cause.
 
-![Repo mode verdict with maker, checker and approver signatures](docs/repo-verdict.png)
+![The model investigates (CALLERS, RUN), tries to edit a test and is blocked, then its real fix passes the affected tests and the full suite](docs/repo-verdict.png)
 
 **Try it on the demo repo** [ledgerkit](https://github.com/thehaniyaakhtar/ledgerkit), a small
 fixed-income and risk library with planted bugs:
@@ -41,16 +41,53 @@ fixed-income and risk library with planted bugs:
 | `https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/fx-cross-rate` | currency conversions are wrong |
 | `https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/var-off-by-one` | Value-at-Risk is understated |
 
-**Limits, on purpose.** Repo mode is built to stay fast and safe, so it says no clearly instead of
-trying everything:
+### What repo mode can handle
 
-- Public GitHub repositories with Python code and pytest tests.
-- **Dependencies are not installed.** The suite must run on the standard library plus pytest. That keeps
-  each run to seconds and means nobody's install scripts run on the server. If a repo imports something
-  like numpy, FourEyes names the package and stops.
-- Up to 2 MB, 150 Python files, and a test suite that finishes within 60 seconds.
-- Only the 3 most suspicious files are sent to the model (plus the failing test files, read-only).
-- You get a patch to review and apply. FourEyes never pushes to the repository.
+| Area | What it does | Why it's built this way |
+|---|---|---|
+| Test frameworks | pytest and `unittest` test suites | pytest runs both, so both get per-test coverage |
+| Dependencies | Off by default. Optional switch installs **pre-built wheels only**: at most 8 packages, cached by exact requirement list, installed with `uv` | Wheels mean nothing is compiled and no `setup.py` runs; the cache makes repeat runs instant. Unusual requirements (URLs, `--index-url`, paths) are refused |
+| Size and time | Up to 2 MB, 150 Python files, 60 s per suite run | Free hosting stays responsive |
+| Fast checking | A patch first runs only the **affected tests** (previously failing tests plus every test that executed a changed line). If they fail it is rejected in seconds; if they pass, the full suite confirms | Bad patches fail fast; good ones still get the full check |
+| Model context | The 3 most suspicious files, the **call chain** from failing tests to the suspicious code, and the failing test files (read-only) | Enough to reason about cross-file bugs without sending the whole repo |
+| Investigation | The model may take up to 4 actions per attempt: `OPEN` a file, `SEARCH` the code, list `CALLERS` of a function, `RUN` one test. Files it opens become editable | It investigates like a developer instead of guessing from a fixed snapshot |
+| Changing the repo | The web app returns a patch. The GitHub Action opens a **pull request**. Nothing is ever merged automatically | The four-eyes principle: a human is the approver |
+
+If a repo is outside these limits, FourEyes stops with a specific reason (too big, needs numpy and installs
+are off, no tests) rather than failing slowly.
+
+### Repo-level benchmark (no LLM)
+
+Where the real bug line ranks among **every executed line in the repository** (41 lines), before any AI is involved:
+
+| Case | Bug | Rank | Bug file sent to the model |
+|---|---|---|---|
+| daycount ACT/365F (cross-file) | `ledgerkit/daycount.py:21` | 1 | yes |
+| FX cross rate | `ledgerkit/fx.py:10` | 2 | yes |
+| VaR off-by-one | `ledgerkit/risk.py:16` | 3 | yes |
+
+`python -m bench.run_eval --repos` (needs a key) compares a fixed-context agent with the investigating agent on
+the same three bugs.
+
+## Open pull requests automatically (GitHub Action)
+
+FourEyes is also a GitHub Action. Add it to any Python repo, and when the tests fail it finds the bug,
+verifies a fix and **opens a pull request** whose description is the audit report. A person reviews and merges.
+
+```yaml
+- uses: thehaniyaakhtar/FourEyes@main
+  with:
+    api-key: ${{ secrets.GROQ_API_KEY }}
+```
+
+A complete workflow that runs after your CI fails is in [docs/examples/foureyes-autofix.yml](docs/examples/foureyes-autofix.yml),
+and [ledgerkit](https://github.com/thehaniyaakhtar/ledgerkit/blob/main/.github/workflows/foureyes.yml) has one you
+can run from its Actions tab. In CI mode it uses the dependencies your workflow already installed, so the
+wheels-only rule doesn't apply there. Opening pull requests needs **Settings → Actions → General → "Allow GitHub
+Actions to create and approve pull requests"**.
+
+FourEyes' own CI runs this Action on every push against ledgerkit, with recorded model replies
+(`provider: replay`), so the Action is tested end to end on GitHub's machines without an API key.
 
 ## What happens when you click "Find and fix the bug"
 
@@ -119,7 +156,7 @@ That's why it's used as a hint for the model rather than as the answer.
 | `evidence` | + real test failures, lint findings and suspicious lines |
 | `foureyes` | + verification, guardrails and up to 3 retries with feedback |
 
-## Four ways to use it
+## Five ways to use it
 
 **Web app**
 
@@ -130,6 +167,8 @@ streamlit run app.py
 ```
 
 **Web app, repo mode:** the "Fix a GitHub repo" tab (see above).
+
+**GitHub Action:** opens pull requests when tests fail (see above).
 
 **Command line**
 
@@ -144,7 +183,7 @@ Exit code is 0 when a verified fix is found, so it can gate a script or CI job.
 
 **GitHub Actions**
 
-- `CI` runs on every push: lint, 28 unit tests, benchmark integrity and the fault-localization benchmark.
+- `CI` runs on every push: lint, 36 unit tests, benchmark integrity, the fault-localization benchmark, and a run of the GitHub Action itself against ledgerkit.
 - `Autofix` is run by hand from the Actions tab: paste a repo link (or pick a benchmark bug), the agent
   fixes it, and the audit report and patch appear in the run summary and as downloadable artifacts. It needs
   a `GROQ_API_KEY` repository secret.
@@ -161,23 +200,28 @@ foureyes/
   llm.py                one client for any OpenAI-compatible API (Groq, Gemini, OpenAI) + a fake for tests
   agent.py              evidence -> hypothesis -> patch -> verify -> retry (single file)
   repo.py               GitHub download, safety limits, full-suite run, cross-file ranking
-  repo_agent.py         the same loop across a repository, producing a git-apply-able patch
+  repo_agent.py         the same loop across a repository, with investigation tools and targeted checks
+  codemap.py            ast-based call graph: call chains and the CALLERS tool
+  deps.py               opt-in, wheels-only, cached dependency installs
+  pr.py                 opens a pull request with the verified patch (used by the Action)
   guardrails.py         test-gaming, signature and rewrite-size checks
   report.py             audit trail (Markdown and JSON)
   ui.py                 HTML/CSS components for the app
   __main__.py           command-line interface
-bench/                  21 cases, integrity check, evaluation harness, results
+bench/                  21 single-file cases, 3 repo cases, integrity check, evaluation harness, results
 tests/                  unit tests (the LLM is faked, so no key needed)
-.github/workflows/      CI and on-demand autofix
+.github/workflows/      CI (including an Action smoke test) and on-demand autofix
+action.yml              the FourEyes GitHub Action
 docs/                   deploy guide and architecture notes
 ```
 
 ## Limitations and next steps
 
-- Repo mode skips dependency installs on purpose. Next: an opt-in mode that installs pinned dependencies in a
-  cached container.
-- Files are picked by test coverage only. Next: add the call graph and embeddings for bugs that tests barely touch.
-- Process-level sandbox, no network isolation. Next: gVisor, Firecracker or a locked-down container.
-- Needs a failing test. Next: generate a reproducing test from a bug report or stack trace first.
-- Small hand-made benchmark. Next: evaluate on QuixBugs or a SWE-bench Lite subset.
-- Autofix is triggered by hand. Next: trigger it from a failing CI job and open a pull request with the verified patch.
+- Python only. Next: Java via JaCoCo coverage, since the ranking and the agent are language-agnostic once
+  per-test coverage exists.
+- Wheels-only installs refuse packages that must be compiled. Next: a cached container image per repo.
+- Test selection uses coverage from the original run. Next: re-collect coverage on the patched code for
+  tests that newly reach changed lines.
+- The pull request is opened by hand-triggered or CI-failure workflows. Next: post the agent's evidence as
+  review comments on the exact lines.
+- Small hand-made benchmarks. Next: evaluate on QuixBugs or a SWE-bench Lite subset.

@@ -31,6 +31,17 @@ def check(provider: str, key: str) -> tuple[bool, str]:
     return True, f"model {model.model} answered {reply.strip()[:20]!r} in {time.time() - t0:.1f} s"
 
 
+def available_models(provider: str, key: str) -> str:
+    try:
+        ids = sorted(m.id.removeprefix("models/") for m in
+                     OpenAICompatModel(provider, key, max_retries=0, tpm_limit=0)._client.models.list())
+    except Exception as exc:
+        return f"(could not list: {type(exc).__name__})"
+    chat = [i for i in ids if not any(x in i for x in ("whisper", "tts", "embed", "guard", "image", "orpheus",
+                                                         "transcribe", "live", "aqa", "imagen", "veo"))]
+    return ", ".join(chat[:40]) + (f" (+{len(chat) - 40} more)" if len(chat) > 40 else "")
+
+
 def main() -> int:
     found = False
     ok_any = False
@@ -43,6 +54,7 @@ def main() -> int:
         ok, detail = check(p, key.strip())
         ok_any |= ok
         print(f"{p:<11} {'OK  ' if ok else 'FAIL'} {detail}")
+        print(f"{'':<11} models this key can use: {available_models(p, key.strip())}")
     if not found:
         print("No keys configured.")
     return 0 if ok_any else 1

@@ -115,7 +115,7 @@ def eval_agent(config_names: list[str], sleep: float, limit: int | None) -> dict
                 "seconds": round(time.time() - t0, 1), "note": report.note,
             })
             print(f"[{name}] {case['name']:<24} plausible={plausible!s:<5} correct={correct!s:<5} "
-                  f"attempts={len(report.attempts)}")
+                  f"attempts={len(report.attempts)}" + (f"  note: {report.note[:200]}" if not report.attempts else ""))
             time.sleep(sleep)  # stay under free-tier rate limits
         n = len(rows)
         out["configs"][name] = {
@@ -223,6 +223,8 @@ def eval_repos_agent(configs: dict[str, int], sleep: float) -> dict:
                 "first_guess": first.buggy_lines[:2] if first else [],
                 "hypothesis": a.hypothesis if a else "", "patch": report.final_source or "",
             })
+            if not report.attempts:
+                print(f"    note: {report.note[:200]}")
             print(f"[{name}] {case['name']:<32} fixed={report.fixed!s:<5} correct={correct!s:<5} "
                   f"attempts={len(report.attempts)} actions={rows[-1]['actions']} by={rows[-1]['answered_by']}")
             print("    patch:\n" + "\n".join("      " + ln for ln in (report.final_source or "(none)").splitlines()))
@@ -270,6 +272,8 @@ def main() -> None:
         res = eval_repos_agent({"fixed-context": 0, "investigating": 2}, args.sleep)
         md = print_repos_agent(res)
         stem = "repo_agent"
+        if not any(r["attempts"] for c in res["configs"].values() for r in c["rows"]):
+            raise SystemExit("No model call succeeded, so these results are not saved.")
     elif args.sbfl_only:
         res = eval_sbfl()
         md = print_sbfl(res)
@@ -278,6 +282,8 @@ def main() -> None:
         res = eval_agent(args.configs, args.sleep, args.limit)
         md = print_agent(res)
         stem = "agent"
+        if not any(r["attempts"] for c in res["configs"].values() for r in c["rows"]):
+            raise SystemExit("No model call succeeded, so these results are not saved. See the notes above.")
     if pinned and not args.sbfl_only:
         stem += "-" + re.sub(r"[^a-z0-9]+", "-", pinned.lower()).strip("-")
     (RESULTS_DIR / f"{stem}.json").write_text(json.dumps(res, indent=2))

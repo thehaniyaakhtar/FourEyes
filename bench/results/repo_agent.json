@@ -3,8 +3,9 @@
     "fixed-context": {
       "n": 3,
       "fixed": 3,
-      "correct": 2,
+      "correct": 3,
       "loc1": 3,
+      "actions_total": 0,
       "calls_per_case": 1.0,
       "rows": [
         {
@@ -13,7 +14,16 @@
           "correct": true,
           "loc1": true,
           "attempts": 1,
-          "actions": 0
+          "actions": 0,
+          "answered_by": [
+            "groq:openai/gpt-oss-120b"
+          ],
+          "first_guess": [
+            "ledgerkit/daycount.py:21",
+            "ledgerkit/daycount.py:20"
+          ],
+          "hypothesis": "The ACT/365F convention incorrectly divides the day count by 360 instead of 365, causing year fractions (and thus accrued interest) to be too large.",
+          "patch": "--- a/ledgerkit/daycount.py\n+++ b/ledgerkit/daycount.py\n@@ -18,7 +18,8 @@\n     if convention == \"ACT/360\":\n         return (end - start).days / 360\n     if convention == \"ACT/365F\":\n-        return (end - start).days / 360\n+        # ACT/365F uses the actual number of days divided by 365 (fixed denominator)\n+        return (end - start).days / 365\n     if convention == \"30/360\":\n         return days_30_360(start, end) / 360\n     raise ValueError(f\"unknown convention {convention!r}; use one of {CONVENTIONS}\")\n"
         },
         {
           "case": "fx-cross-rate",
@@ -21,15 +31,32 @@
           "correct": true,
           "loc1": true,
           "attempts": 1,
-          "actions": 0
+          "actions": 0,
+          "answered_by": [
+            "groq:openai/gpt-oss-120b"
+          ],
+          "first_guess": [
+            "ledgerkit/fx.py:10",
+            "ledgerkit/fx.py:11"
+          ],
+          "hypothesis": "The conversion incorrectly multiplies the amount by the source currency rate instead of dividing, leading to wrong USD amounts and consequently incorrect target conversions and cross rates.",
+          "patch": "--- a/ledgerkit/fx.py\n+++ b/ledgerkit/fx.py\n@@ -7,7 +7,9 @@\n     for ccy in (from_ccy, to_ccy):\n         if ccy not in rates:\n             raise KeyError(f\"no rate for {ccy}\")\n-    usd = amount * rates[from_ccy]\n+    # Convert the amount to USD by dividing by the source currency's rate,\n+    # then convert from USD to the target currency by multiplying by the target rate.\n+    usd = amount / rates[from_ccy]\n     return round(usd * rates[to_ccy], 2)\n \n \n"
         },
         {
           "case": "var-off-by-one",
           "fixed": true,
-          "correct": false,
+          "correct": true,
           "loc1": true,
           "attempts": 1,
-          "actions": 0
+          "actions": 0,
+          "answered_by": [
+            "groq:openai/gpt-oss-120b"
+          ],
+          "first_guess": [
+            "ledgerkit/risk.py:17"
+          ],
+          "hypothesis": "The VaR calculation uses an off\u2011by\u2011one index, selecting the (k)\u2011th element instead of the (k\u20111)\u2011th, causing the returned loss to be one step too small.",
+          "patch": "--- a/ledgerkit/risk.py\n+++ b/ledgerkit/risk.py\n@@ -14,7 +14,8 @@\n         raise ValueError(\"confidence must be between 0 and 1\")\n     ordered = sorted(returns)\n     k = max(math.ceil(round(len(ordered) * (1 - confidence), 9)), 1)  # round: 100*(1-0.95) != 5.0 in floats\n-    return round(-ordered[k], 6)\n+    # Use k-1 because list indices start at 0; k represents the count of worst returns.\n+    return round(-ordered[k - 1], 6)\n \n \n def max_drawdown(values: list[float]) -> float:\n"
         }
       ]
     },
@@ -37,16 +64,26 @@
       "n": 3,
       "fixed": 3,
       "correct": 3,
-      "loc1": 1,
-      "calls_per_case": 1.33,
+      "loc1": 3,
+      "actions_total": 0,
+      "calls_per_case": 1.0,
       "rows": [
         {
           "case": "daycount-act365f (cross-file)",
           "fixed": true,
           "correct": true,
-          "loc1": false,
-          "attempts": 2,
-          "actions": 0
+          "loc1": true,
+          "attempts": 1,
+          "actions": 0,
+          "answered_by": [
+            "groq:openai/gpt-oss-120b"
+          ],
+          "first_guess": [
+            "ledgerkit/daycount.py:21",
+            "ledgerkit/daycount.py:20"
+          ],
+          "hypothesis": "The ACT/365F convention incorrectly divides by 360 instead of 365, causing wrong year fractions and thus incorrect accrued interest calculations.",
+          "patch": "--- a/ledgerkit/daycount.py\n+++ b/ledgerkit/daycount.py\n@@ -18,7 +18,8 @@\n     if convention == \"ACT/360\":\n         return (end - start).days / 360\n     if convention == \"ACT/365F\":\n-        return (end - start).days / 360\n+        # Correct denominator for ACT/365F is 365 days in a year\n+        return (end - start).days / 365\n     if convention == \"30/360\":\n         return days_30_360(start, end) / 360\n     raise ValueError(f\"unknown convention {convention!r}; use one of {CONVENTIONS}\")\n"
         },
         {
           "case": "fx-cross-rate",
@@ -54,15 +91,33 @@
           "correct": true,
           "loc1": true,
           "attempts": 1,
-          "actions": 0
+          "actions": 0,
+          "answered_by": [
+            "groq:openai/gpt-oss-120b"
+          ],
+          "first_guess": [
+            "ledgerkit/fx.py:10",
+            "ledgerkit/fx.py:11"
+          ],
+          "hypothesis": "The conversion uses multiplication instead of division when converting the source amount to USD, causing all non\u2011USD source conversions to be off by a factor of the source rate.",
+          "patch": "--- a/ledgerkit/fx.py\n+++ b/ledgerkit/fx.py\n@@ -7,7 +7,10 @@\n     for ccy in (from_ccy, to_ccy):\n         if ccy not in rates:\n             raise KeyError(f\"no rate for {ccy}\")\n-    usd = amount * rates[from_ccy]\n+    # Convert the source amount to USD first. Since rates are expressed as\n+    # \"units of currency per 1 USD\", we divide by the source rate.\n+    usd = amount / rates[from_ccy]\n+    # Then convert from USD to the target currency.\n     return round(usd * rates[to_ccy], 2)\n \n \n"
         },
         {
           "case": "var-off-by-one",
           "fixed": true,
           "correct": true,
-          "loc1": false,
+          "loc1": true,
           "attempts": 1,
-          "actions": 0
+          "actions": 0,
+          "answered_by": [
+            "groq:openai/gpt-oss-120b"
+          ],
+          "first_guess": [
+            "ledgerkit/risk.py:16",
+            "ledgerkit/risk.py:17"
+          ],
+          "hypothesis": "The VaR calculation uses an off\u2011by\u2011one index, selecting the (k+1)\u2011th worst return instead of the k\u2011th, causing values 0.001 too low.",
+          "patch": "--- a/ledgerkit/risk.py\n+++ b/ledgerkit/risk.py\n@@ -13,7 +13,8 @@\n     if not 0 < confidence < 1:\n         raise ValueError(\"confidence must be between 0 and 1\")\n     ordered = sorted(returns)\n-    k = max(math.ceil(round(len(ordered) * (1 - confidence), 9)), 1)  # round: 100*(1-0.95) != 5.0 in floats\n+    # Number of observations in the left tail; round to avoid floating\u2011point artefacts.\n+    k = max(math.ceil(round(len(ordered) * (1 - confidence), 9)), 1) - 1\n     return round(-ordered[k], 6)\n \n \n"
         }
       ]
     }

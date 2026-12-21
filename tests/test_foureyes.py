@@ -251,3 +251,35 @@ def test_fallback_retries_after_a_pause_when_all_are_busy():
     from foureyes.llm import FallbackModel
     a = _Flaky("a", fail_times=1)
     assert FallbackModel([a, _Flaky("b", 99)], pause=0).chat("s", "u") == "ok"  # recovered in round 2
+
+
+def test_provider_swaps_to_an_available_model_on_404():
+    from types import SimpleNamespace
+
+    from foureyes.llm import OpenAICompatModel
+
+    class NotFound(Exception):
+        status_code = 404
+
+    m = OpenAICompatModel("groq", "k", tpm_limit=0)
+    calls = []
+
+    def create(model, **kw):
+        calls.append(model)
+        if model != "openai/gpt-oss-20b":
+            raise NotFound("model does not exist")
+        return SimpleNamespace(usage=None, choices=[SimpleNamespace(message=SimpleNamespace(content="hi"))])
+
+    m._client = SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create)),
+        models=SimpleNamespace(list=lambda: [SimpleNamespace(id="openai/gpt-oss-20b"),
+                                             SimpleNamespace(id="llama-3.1-8b-instant")]))
+    notes = []
+    m.notify = notes.append
+    assert m.chat("s", "u") == "hi"
+    assert calls == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"] and m.model == "openai/gpt-oss-20b"
+    assert "using openai/gpt-oss-20b" in notes[0]
+    pinned = OpenAICompatModel("groq", "k", "my-model", tpm_limit=0)
+    pinned._client = m._client
+    with pytest.raises(NotFound):
+        pinned.chat("s", "u")  # an explicitly chosen model is never swapped

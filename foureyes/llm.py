@@ -15,13 +15,17 @@ from typing import Callable, Protocol
 PROVIDERS = {
     "groq": {
         "base_url": "https://api.groq.com/openai/v1",
-        "default_model": "llama-3.3-70b-versatile",
+        "default_model": "openai/gpt-oss-120b",
+        "preferred": ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b",
+                      "qwen/qwen3.8-27b", "llama-3.1-8b-instant"],
         "key_env": "GROQ_API_KEY",
         "tpm": 8000,  # free-plan tokens per minute (check your account's limits page)
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "default_model": "gemini-flash-latest",
+        "default_model": "gemini-3.6-flash",
+        "preferred": ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite",
+                      "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
         "key_env": "GEMINI_API_KEY",
     },
     "openrouter": {
@@ -74,6 +78,7 @@ class OpenAICompatModel:
         from openai import OpenAI  # imported lazily so tests don't need it
 
         cfg = PROVIDERS[self.provider]
+        self.pinned = bool(self.model)  # a model the user chose explicitly is never swapped
         self.model = self.model or cfg["default_model"]
         if self.tpm_limit is None:
             env = os.environ.get("FOUREYES_TPM")
@@ -103,7 +108,33 @@ class OpenAICompatModel:
     def name(self) -> str:
         return f"{self.provider}:{self.model}"
 
+    def _alternatives(self) -> list[str]:
+        """Preferred models this account can actually use, best first (asks the provider's /models)."""
+        preferred = PROVIDERS[self.provider].get("preferred", [])
+        try:
+            offered = {m.id.removeprefix("models/") for m in self._client.models.list()}
+        except Exception:
+            offered = set(preferred)  # listing failed: just try the preference list
+        return [m for m in preferred if m in offered and m not in self._tried]
+
     def chat(self, system: str, user: str) -> str:
+        self._tried = getattr(self, "_tried", set())
+        while True:
+            try:
+                return self._chat_once(system, user)
+            except Exception as exc:
+                # Model retired / not on this account (404) or overloaded (503): try the next good model.
+                if getattr(exc, "status_code", None) not in (404, 503) or self.pinned:
+                    raise
+                self._tried.add(self.model)
+                options = self._alternatives()
+                if not options:
+                    raise
+                if self.notify:
+                    self.notify(f"{self.provider}: {self.model} unavailable ({exc.status_code}); using {options[0]}")
+                self.model = options[0]
+
+    def _chat_once(self, system: str, user: str) -> str:
         self._pace(estimate_tokens(system + user) + self.reply_reserve)
         start = time.time()
         resp = self._client.chat.completions.create(

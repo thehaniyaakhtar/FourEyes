@@ -8,13 +8,18 @@ branding:
   color: blue
 
 inputs:
-  api-key:
-    description: API key for the model provider (e.g. secrets.GROQ_API_KEY)
-    required: false
+  groq-api-key:
+    description: Free Groq key (secrets.GROQ_API_KEY). Add any or all of the three free keys.
+    default: ""
+  gemini-api-key:
+    description: Free Gemini key (secrets.GEMINI_API_KEY)
+    default: ""
+  openrouter-api-key:
+    description: Free OpenRouter key (secrets.OPENROUTER_API_KEY); uses OpenRouter's free models only
     default: ""
   provider:
-    description: groq, gemini, openai, or replay (recorded replies, for testing)
-    default: groq
+    description: auto (use every key given, switch when one is busy), groq, gemini, openrouter, or replay
+    default: auto
   model:
     description: Model ID (optional; each provider has a default)
     default: ""
@@ -57,18 +62,17 @@ runs:
       shell: bash
       env:
         PYTHONPATH: ${{ github.action_path }}
-        FE_KEY: ${{ inputs.api-key }}
+        GROQ_API_KEY: ${{ inputs.groq-api-key }}
+        GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
+        OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
         FE_PROVIDER: ${{ inputs.provider }}
         FE_MODEL: ${{ inputs.model }}
         FE_PATH: ${{ inputs.path }}
         FE_ATTEMPTS: ${{ inputs.attempts }}
         FE_EXPLORE: ${{ inputs.explore }}
       run: |
-        case "$FE_PROVIDER" in
-          groq)   export GROQ_API_KEY="$FE_KEY" ;;
-          gemini) export GEMINI_API_KEY="$FE_KEY" ;;
-          openai) export OPENAI_API_KEY="$FE_KEY" ;;
-        esac
+        # Empty inputs arrive as empty strings; unset them so they don't count as keys.
+        for k in GROQ_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY; do if [ -z "${!k}" ]; then unset "$k"; fi; done
         out="$RUNNER_TEMP/foureyes"; mkdir -p "$out"
         set +e
         python -m foureyes --repo "$FE_PATH" --allow-installed --provider "$FE_PROVIDER" \

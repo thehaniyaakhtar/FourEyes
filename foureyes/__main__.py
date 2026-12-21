@@ -49,7 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--install-deps", action="store_true", help="with --repo: install pre-built wheels for imports")
     ap.add_argument("--allow-installed", action="store_true",
                     help="with --repo: trust dependencies already installed in this environment (CI mode)")
-    ap.add_argument("--provider", choices=["groq", "gemini", "openai", "replay"])
+    ap.add_argument("--provider", choices=["auto", "groq", "gemini", "openrouter", "openai", "replay"],
+                    help="default: auto, which chains every provider that has a key and switches when one is busy")
     ap.add_argument("--model")
     ap.add_argument("--attempts", type=int, default=3)
     ap.add_argument("--write", action="store_true", help="overwrite SOURCE with the verified fix")

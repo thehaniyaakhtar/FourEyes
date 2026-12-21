@@ -1,5 +1,5 @@
 # Copy to .github/workflows/foureyes-autofix.yml in your repo.
-# Needs: a GROQ_API_KEY repository secret, and Settings > Actions > General >
+# Needs: at least one free key as a repository secret (GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY), and Settings > Actions > General >
 # "Allow GitHub Actions to create and approve pull requests" switched on.
 name: FourEyes autofix
 
@@ -28,5 +28,7 @@ jobs:
         run: pip install pytest -r requirements.txt || pip install pytest
       - uses: thehaniyaakhtar/FourEyes@main
         with:
-          api-key: ${{ secrets.GROQ_API_KEY }}
+          groq-api-key: ${{ secrets.GROQ_API_KEY }}             # add any of the three free keys;
+          gemini-api-key: ${{ secrets.GEMINI_API_KEY }}         # FourEyes switches to the next one
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }} # if a provider is busy
           base-branch: ${{ github.event.workflow_run.head_branch || github.ref_name }}

@@ -12,7 +12,7 @@ from bench.cases import CASES
 from foureyes import ui
 from foureyes.agent import AgentConfig, debug
 from foureyes import recordings
-from foureyes.llm import PROVIDERS, OpenAICompatModel, load_recording
+from foureyes.llm import FALLBACK_ORDER, PROVIDERS, OpenAICompatModel, build_chain, load_recording
 from foureyes.report import run_id, to_json, to_markdown
 from foureyes.repo import LIMITS
 from foureyes.repo_agent import RepoConfig, debug_repo
@@ -49,12 +49,17 @@ n_hidden = sum(c["hidden"].count("def test_") for c in CASES)
 
 with st.sidebar:
     st.markdown("### Model")
-    available = [p for p in PROVIDERS if secret(PROVIDERS[p]["key_env"])]
-    provider = st.selectbox("Provider", list(PROVIDERS),
-                            index=list(PROVIDERS).index(available[0]) if available else 0)
-    model_name = st.text_input("Model ID", value=secret("FOUREYES_MODEL") or PROVIDERS[provider]["default_model"])
-    user_key = st.text_input("Your own API key (optional)", type="password",
-                             help="Used for this browser session only and never stored.")
+    available = [p for p in FALLBACK_ORDER if secret(PROVIDERS[p]["key_env"])]
+    provider = st.selectbox("Provider", ["auto"] + list(PROVIDERS),
+                            format_func=lambda p: "Auto: use every free key, switch if one is busy" if p == "auto" else p)
+    if provider == "auto":
+        model_name, user_key = "", ""
+        st.caption("Order: " + (" → ".join(available) if available else "no keys configured")
+                   + ". If a provider is rate-limited or down, FourEyes moves to the next one immediately.")
+    else:
+        model_name = st.text_input("Model ID", value=secret("FOUREYES_MODEL") or PROVIDERS[provider]["default_model"])
+        user_key = st.text_input("Your own API key (optional)", type="password",
+                                 help="Used for this browser session only and never stored.")
     st.markdown("### Agent")
     max_attempts = st.slider("Attempts before giving up", 1, 5, 3)
     use_test_output = st.checkbox("Show the model real test failures", True)
@@ -74,7 +79,7 @@ if sbfl:
     stats.append(("Bugs ranked top 3 by statistics alone",
                   f"{sbfl['summary']['ochiai']['top3']}/{sbfl['n']}"))
 stats.append(("Guardrail checks on every patch", "3"))
-st.html(ui.hero(stats, model_name or PROVIDERS[provider]["default_model"]))
+st.html(ui.hero(stats, model_name or PROVIDERS[(available or ["groq"])[0] if provider == "auto" else provider]["default_model"]))
 
 tab_repo, tab_debug, tab_bench, tab_how = st.tabs(["Fix a GitHub repo", "Debug a snippet", "Benchmark", "How it works"])
 
@@ -101,13 +106,16 @@ LOCK_NOTE = ("<div class='fp-lock'><b>Public demo:</b> this deployment only runs
 def get_model(recording: dict | None = None):
     if recording:
         return load_recording(recording["path"])  # replayed replies cost nothing, so no run limit
-    key = user_key.strip() or secret(PROVIDERS[provider]["key_env"])
-    if not key:
-        st.error(f"No API key for {provider}. Paste one in the sidebar: Groq keys are free at "
-                 "console.groq.com/keys.")
+    if provider == "auto":
+        model = build_chain({p: secret(PROVIDERS[p]["key_env"]) for p in PROVIDERS})
+    else:
+        key = user_key.strip() or secret(PROVIDERS[provider]["key_env"])
+        model = OpenAICompatModel(provider, key, model_name.strip() or None) if key else None
+    if model is None:
+        st.error("No API key configured. Free, card-free keys: console.groq.com/keys, aistudio.google.com/apikey "
+                 "or openrouter.ai/keys. Demos with a recording can still use Replay recorded run.")
         return None
     st.session_state.runs = st.session_state.get("runs", 0) + 1
-    model = OpenAICompatModel(provider, key, model_name.strip() or None)
     model.notify = lambda msg: st.toast(msg)
     return model
 

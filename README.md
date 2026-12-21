@@ -10,7 +10,7 @@ Anyone can ask an AI to fix their code. The hard part is knowing whether the fix
 FixProof is a debugging agent for Python that treats an LLM's patch as a **hypothesis to be tested**,
 not an answer to be trusted.
 
-![FixProof home](docs/hero.png)
+![FixProof: a bug is found, fixed and verified](docs/hero.gif)
 
 ## What happens when you click "Find and fix the bug"
 

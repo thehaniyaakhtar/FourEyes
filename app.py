@@ -66,11 +66,11 @@ stats = [("Seeded bugs, mostly finance logic", str(n_cases)),
          ("Hidden tests the agent never sees", str(n_hidden))]
 if agent_res and "fixproof" in agent_res.get("configs", {}):
     c = agent_res["configs"]["fixproof"]
-    stats.append(("Fixed and correct on hidden tests", f"{c['correct']} of {c['n']}"))
+    stats.append(("Fixed and correct on hidden tests", f"{c['correct']}/{c['n']}"))
 if sbfl:
-    stats.append(("Bug in top 3 lines, statistics alone",
-                  f"{sbfl['summary']['ochiai']['top3']} of {sbfl['n']}"))
-stats.append(("Guardrails on every patch", "2 blocking, 1 advisory"))
+    stats.append(("Bugs ranked top 3 by statistics alone",
+                  f"{sbfl['summary']['ochiai']['top3']}/{sbfl['n']}"))
+stats.append(("Guardrail checks on every patch", "3"))
 st.html(ui.hero(stats))
 
 tab_debug, tab_bench, tab_how = st.tabs(["Debug a bug", "Benchmark", "How it works"])

@@ -32,6 +32,27 @@ def _literals(node: ast.AST) -> set:
     return out
 
 
+def _expected_values(node: ast.AST) -> set:
+    """Constants that are an assertion's expected answer: bare values, values inside
+    list/tuple/set/dict displays, and pytest.approx(...) arguments. Constants inside
+    arithmetic (e.g. `182 / 365`) are inputs to a computation, not answers, so skip them."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float, str)) \
+            and not isinstance(node.value, bool):
+        return {node.value}
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub) and isinstance(node.operand, ast.Constant) \
+            and isinstance(node.operand.value, (int, float)):
+        return {-node.operand.value}
+    if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+        return set().union(*(_expected_values(e) for e in node.elts)) if node.elts else set()
+    if isinstance(node, ast.Dict):
+        return set().union(*(_expected_values(v) for v in node.values if v is not None)) if node.values else set()
+    if isinstance(node, ast.Call):
+        name = getattr(node.func, "attr", None) or getattr(node.func, "id", None)
+        if name == "approx" and node.args:
+            return _expected_values(node.args[0])
+    return set()
+
+
 def _assert_literals(tests: str) -> set:
     try:
         tree = ast.parse(tests)
@@ -40,7 +61,10 @@ def _assert_literals(tests: str) -> set:
     found = set()
     for n in ast.walk(tree):
         if isinstance(n, ast.Assert):
-            found |= _literals(n.test)
+            for cmp in ast.walk(n.test):
+                if isinstance(cmp, ast.Compare):
+                    for operand in [cmp.left, *cmp.comparators]:
+                        found |= _expected_values(operand)
     return {v for v in found if v not in TRIVIAL and not (isinstance(v, str) and len(v) < 2)}
 
 

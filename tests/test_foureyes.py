@@ -185,3 +185,13 @@ def test_cli_end_to_end(tmp_path, monkeypatch):
     assert code == 0
     assert (tmp_path / "calc.py").read_text() == FIXED
     assert "ACCEPTED" in (tmp_path / "audit.md").read_text()
+
+
+def test_guardrail_ignores_constants_used_in_test_arithmetic():
+    # Regression: the correct ledgerkit fix (/ 360 -> / 365) was blocked because a test computes 182 / 365.
+    tests = "def test_f():\n    assert f(182) == 182 / 365\n"
+    assert not check_patch("def f(d):\n    return d / 360\n", "def f(d):\n    return d / 365\n", tests)
+    # ...but hard-coding an expected answer is still caught
+    tests2 = "def test_g():\n    assert g(3) == 4.75\n"
+    flags = check_patch("def g(x):\n    return x\n", "def g(x):\n    return 4.75 if x == 3 else x\n", tests2)
+    assert flags and flags[0].kind == "test-gaming"

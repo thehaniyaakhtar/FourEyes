@@ -53,6 +53,7 @@ class Attempt:
     verification: RunResult | None
     seconds: float
     flags: list[Flag] = field(default_factory=list)
+    answered_by: str = ""  # the model that actually replied (differs from the first choice after a fallback)
 
     @property
     def accepted(self) -> bool:
@@ -162,7 +163,7 @@ def debug(
     # Step 4..n: hypothesize + patch, then verify, retry with feedback.
     previous: list[dict] = []
     for n in range(1, cfg.max_attempts + 1):
-        yield {"type": "step", "text": f"Attempt {n}: asking {model.name} for a root cause and a patch"}
+        yield {"type": "step", "text": f"Attempt {n}: asking the model for a root cause and a patch"}
         user = prompts.build_user_prompt(
             source, tests,
             initial.output if cfg.use_test_output else None,
@@ -198,7 +199,7 @@ def debug(
 
         attempt = Attempt(
             n, parsed["hypothesis"], parsed["buggy_lines"], parsed["explanation"],
-            patched, diff, verification, time.time() - t0, flags,
+            patched, diff, verification, time.time() - t0, flags, model.name,
         )
         report.attempts.append(attempt)
         yield {"type": "attempt", "attempt": attempt}
@@ -211,6 +212,7 @@ def debug(
 
     if not report.fixed and not report.note:
         report.note = f"No verified fix after {len(report.attempts)} attempt(s)."
+    report.model_name = model.name
     yield {"type": "done", "report": report}
     return report
 

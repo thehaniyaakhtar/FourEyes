@@ -55,17 +55,26 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--attempts", type=int, default=3)
     ap.add_argument("--write", action="store_true", help="overwrite SOURCE with the verified fix")
     ap.add_argument("--report", help="write an audit report (.md or .json)")
+    ap.add_argument("--model-file", help="write the name of the model that produced the result to this file")
     ap.add_argument("--record", nargs="?", const="auto",
                     help="save the model's replies so the run can be replayed (default: recordings/<target>.json)")
     args = ap.parse_args(argv)
 
     from .llm import model_from_env
 
+    def make_model():
+        m = model_from_env(args.provider, args.model)
+        if hasattr(m, "chain"):
+            print(f"  providers: {m.chain}")
+        if hasattr(m, "notify"):
+            m.notify = lambda msg: print(f"  ! {msg}", flush=True)
+        return m
+
     if args.repo:
-        return _main_repo(args, model_from_env(args.provider, args.model))
+        return _main_repo(args, make_model())
 
     source, tests, src_path = _load(args)
-    model = model_from_env(args.provider, args.model)
+    model = make_model()
     cfg = AgentConfig(max_attempts=args.attempts)
 
     gen, report = debug(source, tests, model, cfg), None
@@ -81,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  original code: {ev['run'].summary()}")
         elif ev["type"] == "attempt":
             a = ev["attempt"]
-            print(f"  attempt {a.number}: {'ACCEPTED' if a.accepted else 'REJECTED'}: {a.hypothesis}")
+            print(f"  attempt {a.number} ({a.answered_by}): {'ACCEPTED' if a.accepted else 'REJECTED'}: {a.hypothesis}")
             for f in a.flags:
                 print(f"    guardrail {f}")
         elif ev["type"] == "error":
@@ -105,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _record(args, target: str, model, report) -> None:
+    if args.model_file:
+        Path(args.model_file).write_text(model.name)
     if not args.record:
         return
     replies = getattr(model, "reply_log", None)
@@ -149,7 +160,7 @@ def _main_repo(args, model) -> int:
             print(f"    investigates: {ev['action']}")
         elif ev["type"] == "attempt":
             a = ev["attempt"]
-            print(f"  attempt {a.number}: {'ACCEPTED' if a.accepted else 'REJECTED'}: {a.hypothesis}")
+            print(f"  attempt {a.number} ({a.answered_by}): {'ACCEPTED' if a.accepted else 'REJECTED'}: {a.hypothesis}")
             if getattr(a, "targeted", ""):
                 print(f"    {a.targeted}")
             for f in a.flags:

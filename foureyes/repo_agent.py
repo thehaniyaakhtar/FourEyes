@@ -334,7 +334,7 @@ def debug_repo(url_or_path: str, model: ChatModel, config: RepoConfig | None = N
             t0 = time.time()
             parsed = None
             for step in range(cfg.explore_steps + 1):
-                yield {"type": "step", "text": f"Attempt {n}: asking {model.name} for a root cause and a patch"
+                yield {"type": "step", "text": f"Attempt {n}: asking the model for a root cause and a patch"
                        if step == 0 else f"Attempt {n}: investigating ({step}/{cfg.explore_steps})"}
                 tail = _fit_transcript(transcript, cfg.prompt_chars - len(base))
                 budget_left = cfg.explore_steps - step
@@ -396,7 +396,8 @@ def debug_repo(url_or_path: str, model: ChatModel, config: RepoConfig | None = N
                         output = "\n".join(str(f) for f in blocking) + \
                             "\nFix the root cause generally; no hard-coded test values or signature changes."
             attempt = RepoAttempt(n, parsed["hypothesis"], parsed["buggy_lines"], parsed["explanation"],
-                                  patch, patch, verification, time.time() - t0, flags, files, actions, targeted)
+                                  patch, patch, verification, time.time() - t0, flags, model.name,
+                                  files, actions, targeted)
             report.attempts.append(attempt)
             yield {"type": "attempt", "attempt": attempt}
             if attempt.accepted:
@@ -411,6 +412,7 @@ def debug_repo(url_or_path: str, model: ChatModel, config: RepoConfig | None = N
         yield {"type": "error", "text": str(exc)}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    report.model_name = model.name
     yield {"type": "done", "report": report}
     return report
 

@@ -57,6 +57,7 @@ def to_dict(r: DebugReport, tests: str, config: AgentConfig) -> dict:
                 "verification": a.verification.summary() if a.verification else "no code returned",
                 "guardrail_flags": [str(f) for f in a.flags],
                 "accepted": a.accepted,
+                "answered_by": a.answered_by,
                 "seconds": round(a.seconds, 2),
             }
             for a in r.attempts
@@ -93,6 +94,7 @@ def to_markdown(r: DebugReport, tests: str, config: AgentConfig) -> str:
         lines += [
             f"## Attempt {a['n']}: {'ACCEPTED' if a['accepted'] else 'REJECTED'}",
             "",
+            f"- **Model:** `{a['answered_by'] or d['model']}`",
             f"- **Hypothesis:** {a['hypothesis']}",
             f"- **Suspected lines:** {a['suspected_lines'] or '-'}",
             f"- **Verification:** {a['verification']}",

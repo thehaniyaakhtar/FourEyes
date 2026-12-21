@@ -9,8 +9,9 @@ on:
       task:
         description: What to run (one per run keeps you inside free daily limits)
         type: choice
-        default: record-demos
+        default: check-keys
         options:
+          - check-keys
           - record-demos
           - benchmark-repos
           - benchmark-snippets
@@ -41,6 +42,7 @@ jobs:
             echo "::error::Add at least one key secret: GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY"; exit 1
           fi
           case "$TASK" in
+            check-keys)         python -m foureyes.doctor ;;
             record-demos)       python -m bench.record_demos ;;
             benchmark-repos)    python -m bench.run_eval --repos --sleep 10 ;;
             benchmark-snippets) python -m bench.run_eval --sleep 4 ;;

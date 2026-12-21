@@ -77,7 +77,7 @@ runs:
         set +e
         python -m foureyes --repo "$FE_PATH" --allow-installed --provider "$FE_PROVIDER" \
           ${FE_MODEL:+--model "$FE_MODEL"} --attempts "$FE_ATTEMPTS" --explore "$FE_EXPLORE" \
-          --patch "$out/fix.patch" --report "$out/audit.md"
+          --patch "$out/fix.patch" --report "$out/audit.md" --model-file "$out/model.txt"
         code=$?
         set -e
         if [ "$code" = "0" ] && [ -s "$out/fix.patch" ]; then echo "fixed=true" >> "$GITHUB_OUTPUT"; else echo "fixed=false" >> "$GITHUB_OUTPUT"; fi
@@ -92,8 +92,8 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
         FE_BASE: ${{ inputs.base-branch }}
         FE_PATH: ${{ inputs.path }}
-        FE_MODEL: ${{ inputs.provider }}${{ inputs.model && ':' }}${{ inputs.model }}
       run: |
+        FE_MODEL=$(cat "$RUNNER_TEMP/foureyes/model.txt" 2>/dev/null || echo "the model")
         url=$(python -m foureyes.pr --repo "$FE_PATH" --patch "$RUNNER_TEMP/foureyes/fix.patch" \
           --report "$RUNNER_TEMP/foureyes/audit.md" ${FE_BASE:+--base "$FE_BASE"} --maker "$FE_MODEL" | tail -1)
         echo "url=${url#Opened }" >> "$GITHUB_OUTPUT"

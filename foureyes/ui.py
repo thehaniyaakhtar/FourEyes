@@ -299,6 +299,7 @@ def attempt_card(a) -> str:
   <p class="fp-hyp">{e(a.hypothesis)}</p>
   <dl class="fp-kv">
     {investigation}
+    {"<dt>Answered by</dt><dd><code>" + e(a.answered_by) + "</code></dd>" if getattr(a, "answered_by", "") else ""}
     <dt>Suspected lines</dt><dd>{e(', '.join(map(str, a.buggy_lines)) or 'not given')}</dd>
     <dt>Why</dt><dd>{e(a.explanation or 'not given')}</dd>
     {quick}

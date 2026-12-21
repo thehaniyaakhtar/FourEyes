@@ -77,7 +77,9 @@ verifies a fix and **opens a pull request** whose description is the audit repor
 ```yaml
 - uses: thehaniyaakhtar/FourEyes@main
   with:
-    api-key: ${{ secrets.GROQ_API_KEY }}
+    groq-api-key: ${{ secrets.GROQ_API_KEY }}
+    gemini-api-key: ${{ secrets.GEMINI_API_KEY }}          # optional fallbacks
+    openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
 ```
 
 A complete workflow that runs after your CI fails is in [docs/examples/foureyes-autofix.yml](docs/examples/foureyes-autofix.yml),
@@ -91,6 +93,10 @@ FourEyes' own CI runs this Action on every push against ledgerkit, with recorded
 
 ## Built to survive a live demo
 
+- **No single point of failure, and no bills.** FourEyes runs on free, card-free keys from Groq, Google Gemini
+  and OpenRouter (free models only). Add one, two or all three. In **Auto** mode it uses them in that order and
+  moves to the next the moment one is rate-limited, down or rejects the request, and tells you on screen.
+  A free key with no billing attached can't charge you; the worst a limit does is slow a run down.
 - **Public demo lock.** Code FourEyes runs shares the server with the app's API key, and a process-level
   sandbox can't completely hide that key from determined code on shared hosting. So when a deployment has its
   own key, it only runs the built-in examples and the ledgerkit demo repos, and says why. Your own code runs
@@ -198,7 +204,7 @@ Exit code is 0 when a verified fix is found, so it can gate a script or CI job.
 
 **GitHub Actions**
 
-- `CI` runs on every push: lint, 39 unit tests, benchmark integrity, the fault-localization benchmark, and a run of the GitHub Action itself against ledgerkit.
+- `CI` runs on every push: lint, 43 unit tests, benchmark integrity, the fault-localization benchmark, and a run of the GitHub Action itself against ledgerkit.
 - `Autofix` is run by hand from the Actions tab: paste a repo link (or pick a benchmark bug), the agent
   fixes it, and the audit report and patch appear in the run summary and as downloadable artifacts. It needs
   a `GROQ_API_KEY` repository secret.

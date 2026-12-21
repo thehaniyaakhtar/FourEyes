@@ -113,6 +113,13 @@ Ablation configs: `naive` (just code + tests, one shot), `evidence` (+ tool evid
   with the audit report. A `replay` provider plays back recorded replies so CI can test the whole Action
   without a key.
 
+## Provider fallback
+
+`FallbackModel` wraps one client per configured provider (Groq, then Gemini, then OpenRouter's free router).
+Each client retries only once, so a rate limit, outage, bad key or retired model triggers an immediate switch
+to the next provider, which then stays active. Only if every provider fails does it pause 20 s and go round
+once more, then raise a clear error. Ordinary bugs are never swallowed: only provider-side errors switch.
+
 ## Security model
 
 | Threat | Mitigation | Remaining risk |

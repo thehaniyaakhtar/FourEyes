@@ -6,9 +6,15 @@ Streamlit Community Cloud app.
 > Why not Hugging Face Spaces? As of late 2026, new free accounts report Gradio and Docker Spaces being
 > gated behind a paid plan. Streamlit Community Cloud is free and deploys straight from GitHub.
 
-## 1. Get a free API key
-- Groq: https://console.groq.com/keys → **Create API Key**. Copy it (starts with `gsk_`).
-- Optional backup, Gemini: https://aistudio.google.com/apikey
+## 1. Get free API keys (no card needed, nothing can bill you)
+Get at least one; getting all three means a busy or rate-limited provider never stalls a demo, because
+FourEyes switches to the next automatically.
+
+| Provider | Where | Secret name | Keep it free |
+|---|---|---|---|
+| Groq | https://console.groq.com/keys | `GROQ_API_KEY` | free plan needs no payment method |
+| Google Gemini | https://aistudio.google.com/apikey | `GEMINI_API_KEY` | create the key in a project **without billing set up** |
+| OpenRouter | https://openrouter.ai/keys | `OPENROUTER_API_KEY` | don't buy credits; FourEyes only calls `openrouter/free` |
 
 ## 2. Deploy the web app
 1. Go to https://share.streamlit.io and sign in with GitHub.
@@ -30,7 +36,7 @@ add `FOUREYES_ALLOW_CUSTOM_CODE = "true"` to the secrets.
 
 ## 3. Turn on the Autofix workflow (optional, 1 minute)
 1. GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
-2. Name `GROQ_API_KEY`, value your key.
+2. Add `GROQ_API_KEY` (and optionally `GEMINI_API_KEY`, `OPENROUTER_API_KEY`) with your keys.
 3. **Actions** tab → **Autofix (run the agent)** → **Run workflow** → pick a bug.
    The audit report shows up on the run's summary page.
 
@@ -57,7 +63,8 @@ The app's hero and Benchmark tab pick the results up automatically after the pus
 ## Troubleshooting
 | Symptom | Fix |
 |---|---|
-| "No API key for groq" | The secret name must be exactly `GROQ_API_KEY`. Reboot the app after editing secrets. |
+| "No API key configured" | Secret names must be exactly `GROQ_API_KEY`, `GEMINI_API_KEY` or `OPENROUTER_API_KEY`. Reboot the app after editing secrets. |
+| A toast says a provider is unavailable | Expected: FourEyes switched to the next free provider. If all are busy it waits 20 s and tries once more; after that, use **Replay recorded run**. |
 | `model ... does not exist` or decommissioned | Groq retires models. Check https://console.groq.com/docs/models and set `FOUREYES_MODEL = "<new id>"` in secrets, or type it in the sidebar. |
 | 429 rate limit / slow runs | The free plan allows roughly 8,000 tokens per minute and about 100 requests a day per model (check your account's limits page). FourEyes paces itself, but the full benchmark may need more than one day: use `--limit 7` and run in batches, or set `FOUREYES_TPM` to your real limit. |
 | App is asleep | Free Streamlit apps sleep after inactivity. Open the link 5 minutes before you present. |

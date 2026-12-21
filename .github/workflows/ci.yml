@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Lint
+        run: ruff check --select F,B,E9 .
+      - name: Unit tests (LLM is faked, no API key needed)
+        run: pytest -q
+      - name: Benchmark integrity (every bug is real, every reference fix is right)
+        run: python -m bench.validate
+      - name: Fault-localization benchmark
+        run: |
+          python -m bench.run_eval --sbfl-only
+          cat bench/results/sbfl.md >> "$GITHUB_STEP_SUMMARY"

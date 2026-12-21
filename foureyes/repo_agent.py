@@ -73,7 +73,8 @@ class RepoConfig:
     max_attempts: int = 3
     top_k_files: int = 3
     top_k_lines: int = 8
-    explore_steps: int = 4        # tool actions per attempt; 0 = one-shot
+    explore_steps: int = 2        # tool actions per attempt; 0 = one-shot (each action re-sends the prompt)
+    prompt_chars: int = 14_000    # ~3.5k tokens, so each call fits a free tier's per-minute budget
     install_deps: bool = False    # opt-in wheel installs
     allow_installed: bool = False  # CI mode: dependencies already installed by the caller
     targeted_first: bool = True   # run affected tests before the full suite
@@ -161,35 +162,71 @@ class Toolbox:
 # ----------------------------------------------------------------- prompt --
 
 def build_prompt(info: RepoInfo, output: str, failed: list[str], nodeids: dict[str, str], suspicious,
-                 chains: list[str], files: list[str], lint_findings: list[str], previous: list[dict]) -> str:
+                 chains: list[str], files: list[str], lint_findings: list[str], previous: list[dict],
+                 max_chars: int = 14_000) -> tuple[str, list[str]]:
+    """Assemble the evidence, shrinking lower-value parts until it fits `max_chars`.
+
+    Free tiers cap tokens per minute, so every prompt has a budget. Trimming order: lint findings,
+    extra suspicious lines, pytest output, test files, then the least suspicious files. The most
+    suspicious file is never cut. Returns the prompt and the files actually shown.
+    """
     root = info.root
-    parts = [f"## Failing tests ({len(failed)})\n" + "\n".join(f"- {nodeids.get(t, t)}" for t in failed[:20]),
-             "## pytest output\n```\n" + output.strip()[-3500:] + "\n```"]
-    if suspicious:
-        rows = []
-        for s in suspicious:
-            src = (root / s.file).read_text(errors="ignore").splitlines()
-            code = src[s.line - 1].strip() if s.line <= len(src) else ""
-            rows.append(f"- {s.file}:{s.line} (score {s.score:.2f}): `{code}`")
-        parts.append("## Statistical fault localization (Ochiai) across the repo\n"
-                     "Lines run mostly by FAILING tests rank highest. A hint, not proof.\n" + "\n".join(rows))
-    if chains:
-        parts.append("## Call chains (callers -> suspicious function)\n" + "\n".join(f"- {c}" for c in chains))
-    if lint_findings:
-        parts.append("## Static analysis (ruff)\n" + "\n".join(f"- {f}" for f in lint_findings[:15]))
-    for f in files:
-        text = (root / f).read_text(errors="ignore")[:MAX_FILE_CHARS]
-        parts.append(f"## {f} (numbered)\n```\n{numbered(text)}\n```")
-    failing_test_files = [tf for tf in info.test_files
-                          if any(Path(tf).stem in t.split(".") for t in failed)]
-    for tf in failing_test_files[:3]:
-        parts.append(f"## {tf} (test file, read-only)\n```python\n"
-                     f"{(root / tf).read_text(errors='ignore')[:MAX_TEST_CHARS]}\n```")
-    for i, att in enumerate(previous, 1):
-        parts.append(f"## PREVIOUS ATTEMPT {i} WAS REJECTED\nHypothesis: {att['hypothesis']}\n"
-                     f"Patch:\n```diff\n{att['diff'][-2500:]}\n```\nResult: {att['summary']}\n"
-                     f"```\n{att['output'][-1500:]}\n```\nReconsider the root cause; do not repeat this change.")
-    return "\n\n".join(parts)
+    knobs = {"lint": True, "sus": len(suspicious), "out": 3500, "test": MAX_TEST_CHARS,
+             "files": len(files), "prev": 2500}
+    plan = [("lint", False), ("sus", 4), ("out", 1500), ("prev", 900), ("test", 2500), ("files", 2),
+            ("files", 1), ("test", 1200), ("out", 600), ("sus", 2)]
+
+    def assemble() -> str:
+        parts = [f"## Failing tests ({len(failed)})\n" + "\n".join(f"- {nodeids.get(t, t)}" for t in failed[:20]),
+                 "## pytest output\n```\n" + output.strip()[-knobs["out"]:] + "\n```"]
+        if suspicious:
+            rows = []
+            for s in suspicious[: knobs["sus"]]:
+                src = (root / s.file).read_text(errors="ignore").splitlines()
+                code = src[s.line - 1].strip() if s.line <= len(src) else ""
+                rows.append(f"- {s.file}:{s.line} (score {s.score:.2f}): `{code}`")
+            parts.append("## Statistical fault localization (Ochiai) across the repo\n"
+                         "Lines run mostly by FAILING tests rank highest. A hint, not proof.\n" + "\n".join(rows))
+        if chains:
+            parts.append("## Call chains (tests -> suspicious function)\n" + "\n".join(f"- {c}" for c in chains))
+        if lint_findings and knobs["lint"]:
+            parts.append("## Static analysis (ruff)\n" + "\n".join(f"- {f}" for f in lint_findings[:15]))
+        for f in files[: knobs["files"]]:
+            text = (root / f).read_text(errors="ignore")[:MAX_FILE_CHARS]
+            parts.append(f"## {f} (numbered)\n```\n{numbered(text)}\n```")
+        failing_test_files = [tf for tf in info.test_files if any(Path(tf).stem in t.split(".") for t in failed)]
+        for tf in failing_test_files[:3]:
+            parts.append(f"## {tf} (test file, read-only)\n```python\n"
+                         f"{(root / tf).read_text(errors='ignore')[:knobs['test']]}\n```")
+        for i, att in enumerate(previous, 1):
+            parts.append(f"## PREVIOUS ATTEMPT {i} WAS REJECTED\nHypothesis: {att['hypothesis']}\n"
+                         f"Patch:\n```diff\n{att['diff'][-knobs['prev']:]}\n```\nResult: {att['summary']}\n"
+                         f"```\n{att['output'][-min(1500, knobs['prev']):]}\n```\n"
+                         "Reconsider the root cause; do not repeat this change.")
+        return "\n\n".join(parts)
+
+    prompt = assemble()
+    for knob, value in plan:
+        if len(prompt) <= max_chars:
+            break
+        if knob == "files" and value >= knobs["files"]:
+            continue
+        knobs[knob] = value
+        prompt = assemble()
+    return prompt, files[: knobs["files"]]
+
+
+def _fit_transcript(transcript: list[str], budget: int) -> str:
+    """Keep the newest observations whole and shorten older ones to fit the budget."""
+    if not transcript:
+        return ""
+    budget = max(budget, 1500)
+    items = list(transcript)
+    while sum(len(t) for t in items) > budget and any(len(t) > 400 for t in items[:-1]):
+        i = max(range(len(items) - 1), key=lambda k: len(items[k]))
+        items[i] = items[i][:350] + "\n(... trimmed to save tokens)"
+    joined = "\n\n".join(items)
+    return "\n\n## Your investigation so far\n" + joined[-budget:]
 
 
 # ------------------------------------------------------------- guardrails --
@@ -290,8 +327,8 @@ def debug_repo(url_or_path: str, model: ChatModel, config: RepoConfig | None = N
         system = SYSTEM.format(tools=TOOLS.format(n=cfg.explore_steps) if cfg.explore_steps else "")
         previous: list[dict] = []
         for n in range(1, cfg.max_attempts + 1):
-            base = build_prompt(info, initial.output, initial.failed, initial.nodeids, suspicious, chains,
-                                shown, report.lint_findings, previous)
+            base, sent = build_prompt(info, initial.output, initial.failed, initial.nodeids, suspicious, chains,
+                                      shown, report.lint_findings, previous, cfg.prompt_chars)
             transcript: list[str] = []
             actions: list[tuple[str, str]] = []
             t0 = time.time()
@@ -299,7 +336,7 @@ def debug_repo(url_or_path: str, model: ChatModel, config: RepoConfig | None = N
             for step in range(cfg.explore_steps + 1):
                 yield {"type": "step", "text": f"Attempt {n}: asking {model.name} for a root cause and a patch"
                        if step == 0 else f"Attempt {n}: investigating ({step}/{cfg.explore_steps})"}
-                tail = ("\n\n## Your investigation so far\n" + "\n\n".join(transcript)) if transcript else ""
+                tail = _fit_transcript(transcript, cfg.prompt_chars - len(base))
                 budget_left = cfg.explore_steps - step
                 ask = ("Investigate with one ACTION, or answer in the required format." if budget_left > 0
                        else "No actions left. Answer now in the required format.")
@@ -327,7 +364,7 @@ def debug_repo(url_or_path: str, model: ChatModel, config: RepoConfig | None = N
             verification, flags, targeted = None, [], ""
             summary, output = "model returned no FILE blocks", ""
             if files:
-                flags = _guardrails(info, set(shown) | tools.opened, files)
+                flags = _guardrails(info, set(sent) | tools.opened, files)
                 blocking = [f for f in flags if f.blocking]
                 if any(f.kind in ("test-edited", "unshown-file", "syntax-error") for f in blocking):
                     summary = "rejected by guardrails before running"

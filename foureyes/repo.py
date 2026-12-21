@@ -39,7 +39,7 @@ LIMITS = [
     f"Up to {MAX_DOWNLOAD_BYTES // (1024 * 1024)} MB, {MAX_PY_FILES} Python files, and a test suite that "
     f"finishes within {SUITE_TIMEOUT} s. Patches are checked on the affected tests first, so bad ones fail fast.",
     "The model starts with the 3 most suspicious files and the call chain, and can open files, search, list "
-    "callers or run single tests (up to 4 actions) before proposing a fix.",
+    "callers or run single tests (2 actions by default) before proposing a fix. Prompts are kept under ~3.5k tokens and calls are paced to stay within free-tier rate limits.",
     "The web app returns a patch for you to apply. The GitHub Action can open a pull request, which a human "
     "merges. Nothing is ever merged automatically.",
 ]

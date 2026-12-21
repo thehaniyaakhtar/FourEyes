@@ -26,7 +26,7 @@ inputs:
     default: "3"
   explore:
     description: Investigation actions per attempt (0 disables)
-    default: "4"
+    default: "2"
   open-pr:
     description: Open a pull request when a verified fix is found
     default: "true"

@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--case", help="run a benchmark case by name instead of files")
     ap.add_argument("--repo", help="debug a public GitHub repo (URL) or a local folder")
     ap.add_argument("--patch", help="with --repo: write the verified fix as a git-apply-able patch")
-    ap.add_argument("--explore", type=int, default=4, help="with --repo: investigation actions per attempt (0 = off)")
+    ap.add_argument("--explore", type=int, default=2, help="with --repo: investigation actions per attempt (0 = off)")
     ap.add_argument("--install-deps", action="store_true", help="with --repo: install pre-built wheels for imports")
     ap.add_argument("--allow-installed", action="store_true",
                     help="with --repo: trust dependencies already installed in this environment (CI mode)")
@@ -54,6 +54,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--attempts", type=int, default=3)
     ap.add_argument("--write", action="store_true", help="overwrite SOURCE with the verified fix")
     ap.add_argument("--report", help="write an audit report (.md or .json)")
+    ap.add_argument("--record", nargs="?", const="auto",
+                    help="save the model's replies so the run can be replayed (default: recordings/<target>.json)")
     args = ap.parse_args(argv)
 
     from .llm import model_from_env
@@ -97,7 +99,21 @@ def main(argv: list[str] | None = None) -> int:
         out = Path(args.report)
         out.write_text(to_json(report, tests, cfg) if out.suffix == ".json" else to_markdown(report, tests, cfg))
         print(f"audit report: {out}")
+    _record(args, args.case or args.source or "snippet", model, report)
     return 0 if report.fixed else 1
+
+
+def _record(args, target: str, model, report) -> None:
+    if not args.record:
+        return
+    replies = getattr(model, "reply_log", None)
+    if not replies:
+        print("nothing recorded: --record needs a real model (replayed runs are not re-recorded)")
+        return
+    from .recordings import save
+
+    path = save(target, model.name, replies, report.fixed, None if args.record == "auto" else Path(args.record))
+    print(f"recorded {len(replies)} model replies to {path}")
 
 
 def _main_repo(args, model) -> int:
@@ -152,6 +168,7 @@ def _main_repo(args, model) -> int:
         out.write_text(to_json(report, "", AgentConfig()) if out.suffix == ".json"
                        else to_markdown(report, "", AgentConfig()))
         print(f"audit report: {out}")
+    _record(args, args.repo, model, report)
     return 0 if report.fixed else 1
 
 

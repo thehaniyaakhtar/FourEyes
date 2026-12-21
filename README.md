@@ -1,4 +1,4 @@
-# FixProof: every AI fix comes with proof
+# FourEyes: no AI fix ships without a second pair of eyes
 
 [![CI](https://github.com/thehaniyaakhtar/FourEyes/actions/workflows/ci.yml/badge.svg)](https://github.com/thehaniyaakhtar/FourEyes/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-14213D)
@@ -7,10 +7,13 @@
 **Live demo:** _add your Streamlit URL here after deploying ([docs/DEPLOY.md](docs/DEPLOY.md))_
 
 Anyone can ask an AI to fix their code. The hard part is knowing whether the fix is right.
-FixProof is a debugging agent for Python that treats an LLM's patch as a **hypothesis to be tested**,
-not an answer to be trusted.
 
-![FixProof: a bug is found, fixed and verified](docs/hero.gif)
+Banks solve the same problem for people with the **four-eyes (maker–checker) principle**: whoever makes a
+change can't be the one who approves it. FourEyes applies that rule to AI-written code. The **LLM is the
+maker**: it diagnoses the bug and proposes a patch. **Tests and guardrails are the checker**: the patch is
+only accepted if they agree. **A human is the approver**, with a full audit record to sign off on.
+
+![FourEyes: a bug is found, fixed and verified](docs/hero.gif)
 
 ## What happens when you click "Find and fix the bug"
 
@@ -71,7 +74,7 @@ That's why it's used as a hint for the model rather than as the answer.
 |---|---|
 | `naive` | code + tests, one answer (the "paste it into a chatbot" baseline) |
 | `evidence` | + real test failures, lint findings and suspicious lines |
-| `fixproof` | + verification, guardrails and up to 3 retries with feedback |
+| `foureyes` | + verification, guardrails and up to 3 retries with feedback |
 
 ## Three ways to use it
 
@@ -87,8 +90,8 @@ streamlit run app.py
 
 ```bash
 export GROQ_API_KEY=gsk_...
-python -m fixproof path/to/pricing.py path/to/test_pricing.py --write --report audit.md
-python -m fixproof --case vwap --report audit.md            # try a benchmark bug
+python -m foureyes path/to/pricing.py path/to/test_pricing.py --write --report audit.md
+python -m foureyes --case vwap --report audit.md            # try a benchmark bug
 ```
 
 Exit code is 0 when a verified fix is found, so it can gate a script or CI job.
@@ -103,7 +106,7 @@ Exit code is 0 when a verified fix is found, so it can gate a script or CI job.
 
 ```
 app.py                  Streamlit UI
-fixproof/
+foureyes/
   sandbox.py            isolated pytest runner with per-test coverage
   static.py             syntax check + ruff findings
   localize.py           Ochiai, Tarantula, DStar and ranking

@@ -1,4 +1,4 @@
-# Deploying FixProof (free, about 10 minutes)
+# Deploying FourEyes (free, about 10 minutes)
 
 The code is already on GitHub at `thehaniyaakhtar/FourEyes`. You need two free things: an AI key and a
 Streamlit Community Cloud app.
@@ -14,7 +14,7 @@ Streamlit Community Cloud app.
 1. Go to https://share.streamlit.io and sign in with GitHub.
 2. **Create app** → **Deploy a public app from GitHub**.
 3. Repository `thehaniyaakhtar/FourEyes`, branch `main`, main file path `app.py`.
-4. App URL: choose something like `fixproof`.
+4. App URL: choose something like `foureyes`.
 5. **Advanced settings**: Python version **3.12**, and under Secrets paste:
    ```toml
    GROQ_API_KEY = "gsk_your_key_here"
@@ -42,6 +42,6 @@ The app's hero and Benchmark tab pick the results up automatically after the pus
 | Symptom | Fix |
 |---|---|
 | "No API key for groq" | The secret name must be exactly `GROQ_API_KEY`. Reboot the app after editing secrets. |
-| `model ... does not exist` or decommissioned | Groq retires models. Check https://console.groq.com/docs/models and set `FIXPROOF_MODEL = "<new id>"` in secrets, or type it in the sidebar. |
+| `model ... does not exist` or decommissioned | Groq retires models. Check https://console.groq.com/docs/models and set `FOUREYES_MODEL = "<new id>"` in secrets, or type it in the sidebar. |
 | 429 rate limit | Free-tier per-minute limit. Wait a minute; use `--sleep 6` for the benchmark. |
 | App is asleep | Free Streamlit apps sleep after inactivity. Open the link 5 minutes before you present. |

@@ -11,7 +11,8 @@ import streamlit as st
 from bench.cases import CASES
 from foureyes import ui
 from foureyes.agent import AgentConfig, debug
-from foureyes.llm import PROVIDERS, OpenAICompatModel
+from foureyes import recordings
+from foureyes.llm import PROVIDERS, OpenAICompatModel, load_recording
 from foureyes.report import run_id, to_json, to_markdown
 from foureyes.repo import LIMITS
 from foureyes.repo_agent import RepoConfig, debug_repo
@@ -86,15 +87,34 @@ DEMOS = {
     "My own repo": "",
 }
 
+# Public demo lock. Code we run shares the server with the app's API key, and a process-level
+# sandbox can't fully hide that key from determined code on shared hosting. So when this deployment
+# has its own key, only the built-in examples and demo repos run. Your own code runs locally, in the
+# GitHub Action, or on a deployment without a server key (visitors then bring their own keys).
+SERVER_KEY = any(secret(PROVIDERS[p]["key_env"]) for p in PROVIDERS)
+ALLOW_CUSTOM = (secret("FOUREYES_ALLOW_CUSTOM_CODE") or "").lower() == "true" or not SERVER_KEY
+LOCK_NOTE = ("<div class='fp-lock'><b>Public demo:</b> this deployment only runs its built-in examples. Running "
+             "unknown code on shared hosting next to the demo's API key isn't safe, so to debug your own code, "
+             "run FourEyes locally or add the GitHub Action to your repo.</div>")
 
-def get_model():
+
+def get_model(recording: dict | None = None):
+    if recording:
+        return load_recording(recording["path"])  # replayed replies cost nothing, so no run limit
     key = user_key.strip() or secret(PROVIDERS[provider]["key_env"])
     if not key:
         st.error(f"No API key for {provider}. Paste one in the sidebar: Groq keys are free at "
                  "console.groq.com/keys.")
         return None
     st.session_state.runs = st.session_state.get("runs", 0) + 1
-    return OpenAICompatModel(provider, key, model_name.strip() or None)
+    model = OpenAICompatModel(provider, key, model_name.strip() or None)
+    model.notify = lambda msg: st.toast(msg)
+    return model
+
+
+def replay_caption(rec: dict) -> str:
+    return (f"Replays {rec['model']} replies recorded on {rec['recorded_at']}. The repo download, tests, ranking "
+            "and verification still run live.")
 
 
 # ---------------------------------------------------------------------- repo --
@@ -104,22 +124,36 @@ with tab_repo:
             "<p class='fp-sub'>Paste a link to a public repository. FourEyes runs its test suite, finds the most "
             "suspicious lines across every file, and returns a verified patch for you to review.</p>"
             "<div class='fp-sheet'><h3>What repo mode can handle</h3>" + ui.limits(LIMITS) + "</div>")
-    demo = st.selectbox("Try a demo repo with a planted bug, or use your own", list(DEMOS))
-    repo_url = st.text_input("GitHub link", value=DEMOS[demo], key=f"url_{demo}",
+    demo_names = list(DEMOS) if ALLOW_CUSTOM else [d for d in DEMOS if DEMOS[d]]
+    if not ALLOW_CUSTOM:
+        st.html(LOCK_NOTE)
+    demo = st.selectbox("Try a demo repo with a planted bug" + (", or use your own" if ALLOW_CUSTOM else ""),
+                        demo_names)
+    repo_url = st.text_input("GitHub link", value=DEMOS[demo], key=f"url_{demo}", disabled=not ALLOW_CUSTOM,
                              placeholder="https://github.com/owner/repo or .../tree/branch")
     o1, o2 = st.columns(2)
-    explore_on = o1.toggle("Let the model investigate (open files, search, run single tests)", value=True)
+    explore_on = o1.toggle("Let the model investigate (up to 2 actions)", value=True,
+                           help="Open files, search the code, list callers or run single tests before proposing a fix.")
     deps_on = o2.toggle("Install dependencies (pre-built wheels only)", value=False,
                         help="Up to 8 packages, cached between runs. Packages that need compiling are refused.")
     runs = st.session_state.setdefault("runs", 0)
     limit_hit = runs >= MAX_RUNS_PER_SESSION and not user_key
-    go_repo = st.button("Find and fix the bug", type="primary", disabled=limit_hit or not repo_url.strip(),
+    rec_repo = recordings.available(repo_url) if repo_url.strip() else None
+    b1, b2, _ = st.columns([1, 1, 3])
+    go_repo = b1.button("Find and fix the bug", type="primary", disabled=limit_hit or not repo_url.strip(),
                         key="go_repo")
+    replay_repo = b2.button("Replay recorded run", key="replay_repo", disabled=rec_repo is None,
+                            help="Available for demos that have a recorded run.")
+    if rec_repo:
+        st.caption(replay_caption(rec_repo))
     if limit_hit:
         st.info("This demo session has used its free runs. Add your own API key in the sidebar to keep going.")
+    if (go_repo or replay_repo) and not ALLOW_CUSTOM and repo_url.strip() not in DEMOS.values():
+        st.error("This public demo only runs its built-in demo repos.")
+        go_repo = replay_repo = False
 
-    if go_repo and (model := get_model()):
-        cfg = RepoConfig(max_attempts=max_attempts, explore_steps=4 if explore_on else 0, install_deps=deps_on)
+    if (go_repo or replay_repo) and (model := get_model(rec_repo if replay_repo else None)):
+        cfg = RepoConfig(max_attempts=max_attempts, explore_steps=2 if explore_on else 0, install_deps=deps_on)
         states, notes = ["active", "", "", "", ""], ["downloading…", "", "", "", ""]
         step_slot, ev_slot = st.empty(), st.empty()
         parts: list[str] = []
@@ -222,37 +256,42 @@ with tab_debug:
     st.html("<div class='fp-section'>Case file</div>"
             "<p class='fp-sub'>Pick a bug from the benchmark or paste your own module and its pytest tests. "
             "Tests import from <code>solution</code>.</p>")
-    labels = ["Write my own"] + [f"{c['name']} ({c['category']})" for c in CASES]
+    if not ALLOW_CUSTOM:
+        st.html(LOCK_NOTE)
+    labels = (["Write my own"] if ALLOW_CUSTOM else []) + [f"{c['name']} ({c['category']})" for c in CASES]
     choice = st.selectbox("Example", labels, index=labels.index(next(x for x in labels if x.startswith("vwap"))),
                           label_visibility="collapsed")
-    case = CASES[labels.index(choice) - 1] if choice != labels[0] else None
+    case = next((c for c in CASES if choice.startswith(c["name"] + " (")), None)
 
     left, right = st.columns(2, gap="medium")
     with left:
-        source = st.text_area("solution.py", height=290, key=f"src_{choice}",
+        source = st.text_area("solution.py", height=290, key=f"src_{choice}", disabled=not ALLOW_CUSTOM,
                               value=case["buggy"] if case else "def add(a, b):\n    return a - b\n")
     with right:
-        tests = st.text_area("test_solution.py", height=290, key=f"tst_{choice}",
+        tests = st.text_area("test_solution.py", height=290, key=f"tst_{choice}", disabled=not ALLOW_CUSTOM,
                              value=case["visible"] if case else
                              "from solution import add\n\n\ndef test_add():\n    assert add(2, 3) == 5\n")
 
     runs = st.session_state.setdefault("runs", 0)
     limit_hit = runs >= MAX_RUNS_PER_SESSION and not user_key
-    go = st.button("Find and fix the bug", type="primary", disabled=limit_hit, key="go_snippet")
+    rec_snip = recordings.available(case["name"]) if case else None
+    b1, b2, _ = st.columns([1, 1, 3])
+    go = b1.button("Find and fix the bug", type="primary", disabled=limit_hit, key="go_snippet")
+    replay_snip = b2.button("Replay recorded run", key="replay_snip", disabled=rec_snip is None,
+                            help="Available for examples that have a recorded run.")
+    if rec_snip:
+        st.caption(replay_caption(rec_snip).replace("repo download, tests", "tests"))
     if limit_hit:
         st.info("This demo session has used its free runs. Add your own API key in the sidebar to keep going.")
 
-    if go:
+    if go or replay_snip:
         model = None
-        key = user_key.strip() or secret(PROVIDERS[provider]["key_env"])
         if len(source.splitlines()) > MAX_LINES:
             st.error(f"solution.py has {len(source.splitlines())} lines. The demo accepts up to {MAX_LINES}.")
-        elif not key:
-            st.error(f"No API key for {provider}. Paste one in the sidebar: Groq keys are free at "
-                     "console.groq.com/keys.")
+        elif not ALLOW_CUSTOM and not (case and source == case["buggy"] and tests == case["visible"]):
+            st.error("This public demo only runs its built-in examples.")
         else:
-            model = OpenAICompatModel(provider, key, model_name.strip() or None)
-            st.session_state.runs = runs + 1
+            model = get_model(rec_snip if replay_snip else None)
 
         if model:
             cfg = AgentConfig(use_test_output=use_test_output, use_lint=use_lint,

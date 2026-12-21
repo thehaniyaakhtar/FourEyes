@@ -155,6 +155,7 @@ details.fp-out pre{font-family:var(--mono);font-size:12px;background:#FBFCFD;bor
 .fp-acts code{font-family:var(--mono);font-size:12.5px;background:#EEF1F6;padding:1px 6px;border-radius:3px;margin-right:8px;}
 .fp-acts span{color:var(--ink2);font-size:13px;}
 .fp-chain{font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:0;padding-left:18px;}
+.fp-lock{font-size:14px;line-height:1.55;padding:10px 14px;border-left:4px solid var(--gold);background:#FFF8E6;border-radius:3px;margin:0 0 14px;max-width:90ch;}
 .fp-limits{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:6px;font-size:14px;max-width:78ch;}
 .fp-limits li{padding-left:18px;position:relative;line-height:1.5;color:var(--ink2);}
 .fp-limits li::before{content:"";position:absolute;left:0;top:.55em;width:8px;height:8px;border:2px solid var(--gold);border-radius:50%;}

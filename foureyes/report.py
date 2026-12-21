@@ -37,11 +37,13 @@ def to_dict(r: DebugReport, tests: str, config: AgentConfig) -> dict:
         "model": r.model_name,
         "config": vars(config),
         "decision": _decision(r),
-        "initial": {"summary": r.initial_run.summary(), "failing_tests": r.initial_run.failed},
+        "initial": {"summary": r.initial_run.summary() if r.initial_run else "not run",
+                    "failing_tests": r.initial_run.failed if r.initial_run else []},
         "evidence": {
             "lint": r.lint_findings,
             "top_suspicious_lines": [
-                {"line": s.line, "ochiai": round(s.score, 3), "failing_hits": s.ef, "passing_hits": s.ep}
+                {"line": f"{s.file}:{s.line}" if hasattr(s, "file") else s.line,
+                 "ochiai": round(s.score, 3), "failing_hits": s.ef, "passing_hits": s.ep}
                 for s in r.ranking[:5]
             ],
         },

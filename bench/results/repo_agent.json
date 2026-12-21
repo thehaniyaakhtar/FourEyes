@@ -1,0 +1,71 @@
+{
+  "configs": {
+    "fixed-context": {
+      "n": 3,
+      "fixed": 3,
+      "correct": 2,
+      "loc1": 3,
+      "calls_per_case": 1.0,
+      "rows": [
+        {
+          "case": "daycount-act365f (cross-file)",
+          "fixed": true,
+          "correct": true,
+          "loc1": true,
+          "attempts": 1,
+          "actions": 0
+        },
+        {
+          "case": "fx-cross-rate",
+          "fixed": true,
+          "correct": true,
+          "loc1": true,
+          "attempts": 1,
+          "actions": 0
+        },
+        {
+          "case": "var-off-by-one",
+          "fixed": true,
+          "correct": false,
+          "loc1": true,
+          "attempts": 1,
+          "actions": 0
+        }
+      ]
+    },
+    "investigating": {
+      "n": 3,
+      "fixed": 3,
+      "correct": 3,
+      "loc1": 1,
+      "calls_per_case": 1.33,
+      "rows": [
+        {
+          "case": "daycount-act365f (cross-file)",
+          "fixed": true,
+          "correct": true,
+          "loc1": false,
+          "attempts": 2,
+          "actions": 0
+        },
+        {
+          "case": "fx-cross-rate",
+          "fixed": true,
+          "correct": true,
+          "loc1": true,
+          "attempts": 1,
+          "actions": 0
+        },
+        {
+          "case": "var-off-by-one",
+          "fixed": true,
+          "correct": true,
+          "loc1": false,
+          "attempts": 1,
+          "actions": 0
+        }
+      ]
+    }
+  },
+  "model": "groq:openai/gpt-oss-120b"
+}

@@ -1,0 +1,25 @@
+{
+  "rows": [
+    {
+      "case": "daycount-act365f (cross-file)",
+      "bug": "ledgerkit/daycount.py:21",
+      "rank": 1,
+      "executed_lines": 41,
+      "bug_file_sent": true
+    },
+    {
+      "case": "fx-cross-rate",
+      "bug": "ledgerkit/fx.py:10",
+      "rank": 2,
+      "executed_lines": 41,
+      "bug_file_sent": true
+    },
+    {
+      "case": "var-off-by-one",
+      "bug": "ledgerkit/risk.py:16",
+      "rank": 3,
+      "executed_lines": 41,
+      "bug_file_sent": true
+    }
+  ]
+}

@@ -143,16 +143,99 @@ def print_agent(res: dict) -> str:
     return text
 
 
+# ----------------------------------------------------------- repo mode --
+
+def eval_repos_sbfl() -> dict:
+    """Where does the true bug line rank across the whole repo? (no LLM)"""
+    import tempfile
+
+    from bench.repo_cases import REPO_CASES
+    from foureyes.repo import download, parse_url, rank_repo, rank_of_file_line, run_suite, top_files
+
+    rows = []
+    for case in REPO_CASES:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = download(parse_url(case["url"]), Path(tmp))
+            run, cov = run_suite(root)
+            ranking = rank_repo(cov, run.passed, run.failed)
+            n_lines = sum(len(v) for v in cov.values())
+            rank = rank_of_file_line(case["bug"], ranking)
+            rows.append({"case": case["name"], "bug": f"{case['bug'][0]}:{case['bug'][1]}", "rank": rank,
+                         "executed_lines": n_lines, "bug_file_sent": case["bug"][0] in top_files(ranking)})
+    return {"rows": rows}
+
+
+def print_repos_sbfl(res: dict) -> str:
+    lines = ["Repo-level fault localization on ledgerkit (no LLM). Rank of the real bug line among every "
+             "executed line in the repo.", "",
+             "| Case | Bug | Rank | Executed lines | Bug file sent to model |", "|---|---|---|---|---|"]
+    for r in res["rows"]:
+        lines.append(f"| {r['case']} | {r['bug']} | {r['rank'] or '-'} | {r['executed_lines']} | "
+                     f"{'yes' if r['bug_file_sent'] else 'no'} |")
+    text = "\n".join(lines)
+    print(text)
+    return text
+
+
+def eval_repos_agent(configs: dict[str, int], sleep: float) -> dict:
+    """Fixed context (explore=0) vs investigating agent, on the ledgerkit branches."""
+    from bench.repo_cases import REPO_CASES
+    from foureyes.llm import model_from_env
+    from foureyes.repo_agent import RepoConfig, run_debug_repo
+
+    out: dict = {"configs": {}}
+    for name, explore in configs.items():
+        model = model_from_env()
+        out["model"] = model.name
+        rows = []
+        for case in REPO_CASES:
+            report = run_debug_repo(case["url"], model, RepoConfig(explore_steps=explore))
+            a = report.final_attempt
+            truth = f"{case['bug'][0]}:{case['bug'][1]}"
+            rows.append({"case": case["name"], "fixed": report.fixed,
+                         "correct": bool(report.fixed and case["fixed_by"] in "".join(a.files.values())),
+                         "loc1": bool(report.attempts and report.attempts[0].buggy_lines[:1] == [truth]),
+                         "attempts": len(report.attempts),
+                         "actions": sum(len(getattr(x, "actions", [])) for x in report.attempts)})
+            print(f"[{name}] {case['name']:<32} fixed={report.fixed!s:<5} attempts={len(report.attempts)}")
+            time.sleep(sleep)
+        n = len(rows)
+        out["configs"][name] = {"n": n, "fixed": sum(r["fixed"] for r in rows),
+                                "correct": sum(r["correct"] for r in rows), "loc1": sum(r["loc1"] for r in rows),
+                                "calls_per_case": round(model.usage.calls / n, 2), "rows": rows}
+    return out
+
+
+def print_repos_agent(res: dict) -> str:
+    lines = [f"Model: {res.get('model')}", "",
+             "| Config | Fixed (full suite) | Correct root cause | Loc@1 | LLM calls/case |", "|---|---|---|---|---|"]
+    for name, c in res["configs"].items():
+        n = c["n"]
+        lines.append(f"| {name} | {c['fixed']}/{n} | {c['correct']}/{n} | {c['loc1']}/{n} | {c['calls_per_case']} |")
+    text = "\n".join(lines)
+    print(text)
+    return text
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sbfl-only", action="store_true")
     ap.add_argument("--configs", nargs="+", default=["naive", "evidence", "foureyes"])
     ap.add_argument("--sleep", type=float, default=2.0, help="seconds between cases (rate limits)")
     ap.add_argument("--limit", type=int, default=None, help="only run the first N cases")
+    ap.add_argument("--repos", action="store_true", help="repo-level benchmark on the ledgerkit branches")
     args = ap.parse_args()
 
     RESULTS_DIR.mkdir(exist_ok=True)
-    if args.sbfl_only:
+    if args.repos and args.sbfl_only:
+        res = eval_repos_sbfl()
+        md = print_repos_sbfl(res)
+        stem = "repo_sbfl"
+    elif args.repos:
+        res = eval_repos_agent({"fixed-context": 0, "investigating": 4}, args.sleep)
+        md = print_repos_agent(res)
+        stem = "repo_agent"
+    elif args.sbfl_only:
         res = eval_sbfl()
         md = print_sbfl(res)
         stem = "sbfl"

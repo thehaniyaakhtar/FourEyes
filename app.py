@@ -406,16 +406,18 @@ with tab_bench:
             "loop. Each has visible tests the agent sees and hidden tests used only for scoring. "
             "Passing visible tests makes a patch <em>plausible</em>; passing hidden tests too makes it "
             "<em>correct</em>.</p>")
-    if agent_res:
+    agent_runs = [agent_res] if agent_res else []
+    agent_runs += [json.loads(p.read_text()) for p in sorted(RESULTS.glob("agent-*.json"))]
+    for res in agent_runs:
         rows = [[name, f"{c['plausible']}/{c['n']}", f"{c['correct']}/{c['n']}", f"{c['loc1']}/{c['n']}",
-                 c["calls_per_case"]] for name, c in agent_res["configs"].items()]
+                 c["calls_per_case"]] for name, c in res["configs"].items()]
         st.html("<div class='fp-sheet'><h3>Agent ablation, model "
-                f"<code>{ui.e(agent_res.get('model', ''))}</code></h3>" +
+                f"<code>{ui.e(res.get('model', ''))}</code></h3>" +
                 ui.table(["Configuration", "Plausible", "Correct", "First guess on bug line", "Calls per bug"], rows)
                 + "<p class='fp-sub' style='margin-top:10px'>naive = code and tests only, one answer. "
                   "evidence = plus test failures, lint and suspicious lines. foureyes = plus verification "
-                  "and retries.</p></div>")
-    else:
+                  "and retries. One run each, so differences of a case or two are within noise.</p></div>")
+    if not agent_runs:
         st.html("<div class='fp-sheet'><h3>Agent ablation</h3><p class='fp-sub'>Not run yet. Run "
                 "<code>python -m bench.run_eval</code> with an API key and commit <code>bench/results/</code>."
                 "</p></div>")

@@ -193,8 +193,17 @@ What that means: for a model this strong, small single-file bugs are easy, so th
 configurations. FourEyes' value there is the guarantee: every accepted patch is verified and checked by the
 guardrails, rather than trusted. The one miss (`top_words`) was a gap in the benchmark: its hidden test expected
 alphabetical tie-breaking, which the code never stated. The function's docstring now states it (changed after
-this run). A run with a small model (`allam-2-7b`, 7B parameters) tests whether evidence and retries matter when the
-model is weaker; its results are saved as `bench/results/agent-allam-2-7b.md`.
+this run). With a small model, the picture changes. `groq:allam-2-7b` (7B parameters):
+
+| Config | Plausible (visible tests) | Correct (hidden tests) | LLM calls per bug |
+|---|---|---|---|
+| naive | 3/21 | 3/21 | 1.0 |
+| evidence | 5/21 | 5/21 | 1.0 |
+| foureyes | 6/21 | 6/21 | 2.5 |
+
+Evidence and the verify-and-retry loop double the small model's fix rate, at about 2.5 calls per bug. It's one run of
+21 bugs, so individual cases vary between configurations; the direction is clear, the exact gap is not. Neither
+model produced a patch that passed the visible tests but failed the hidden ones.
 
 Configurations:
 

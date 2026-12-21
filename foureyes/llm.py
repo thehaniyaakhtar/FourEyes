@@ -251,6 +251,7 @@ def model_from_env(provider: str | None = None, model: str | None = None):
     provider="replay" (or FOUREYES_REPLAY_FILE set) plays back recorded replies from a JSON list.
     That makes demos and CI checks deterministic and free; it is never a real model.
     """
+    provider = provider or os.environ.get("FOUREYES_PROVIDER") or None
     replay = os.environ.get("FOUREYES_REPLAY_FILE")
     if provider == "replay" or (replay and not provider):
 

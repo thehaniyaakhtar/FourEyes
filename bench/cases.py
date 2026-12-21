@@ -247,6 +247,7 @@ def test_empty_and_below_range():
         "name": "top_words",
         "category": "wrong-sort",
         "buggy": '''def top_words(text, n):
+    """The n most frequent words (case-insensitive, punctuation stripped); ties in alphabetical order."""
     counts = {}
     for word in text.split():
         word = word.strip(".,!?;:").lower()

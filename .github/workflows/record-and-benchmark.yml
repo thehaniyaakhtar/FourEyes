@@ -15,6 +15,10 @@ on:
           - record-demos
           - benchmark-repos
           - benchmark-snippets
+      model:
+        description: "Optional: run on one specific Groq model (e.g. llama-3.1-8b-instant); results are saved separately"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -36,7 +40,9 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TASK: ${{ inputs.task }}
+          PIN_MODEL: ${{ inputs.model }}
         run: |
+          if [ -n "$PIN_MODEL" ]; then export FOUREYES_PROVIDER=groq FOUREYES_MODEL="$PIN_MODEL"; fi
           for k in GROQ_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY; do if [ -z "${!k}" ]; then unset "$k"; fi; done
           if [ -z "${GROQ_API_KEY}${GEMINI_API_KEY}${OPENROUTER_API_KEY}" ]; then
             echo "::error::Add at least one key secret: GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY"; exit 1

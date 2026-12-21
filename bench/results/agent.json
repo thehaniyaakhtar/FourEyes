@@ -1,0 +1,411 @@
+{
+  "model": "groq:openai/gpt-oss-120b",
+  "source": "recovered from GitHub Actions run 50874063329 log",
+  "configs": {
+    "naive": {
+      "n": 21,
+      "plausible": 21,
+      "correct": 20,
+      "loc1": 20,
+      "calls_per_case": 1.0,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "compound_interest",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "business_day",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "top_words",
+          "plausible": true,
+          "correct": false,
+          "attempts": 1
+        },
+        {
+          "case": "flatten",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "parse_amount",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "loan_payment",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "vwap",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "daily_returns",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "evidence": {
+      "n": 21,
+      "plausible": 21,
+      "correct": 20,
+      "loc1": 20,
+      "calls_per_case": 1.0,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "compound_interest",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "business_day",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "top_words",
+          "plausible": true,
+          "correct": false,
+          "attempts": 1
+        },
+        {
+          "case": "flatten",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "parse_amount",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "loan_payment",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "vwap",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "daily_returns",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        }
+      ]
+    },
+    "foureyes": {
+      "n": 21,
+      "plausible": 21,
+      "correct": 20,
+      "loc1": 20,
+      "calls_per_case": 1.0,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "compound_interest",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "business_day",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "top_words",
+          "plausible": true,
+          "correct": false,
+          "attempts": 1
+        },
+        {
+          "case": "flatten",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "parse_amount",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "loan_payment",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "vwap",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "daily_returns",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1
+        }
+      ]
+    }
+  }
+}

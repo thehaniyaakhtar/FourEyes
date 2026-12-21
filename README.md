@@ -178,10 +178,25 @@ returns, portfolio weights, business days. Each has **visible tests** (the agent
 Statistics alone is a weak debugger for small programs, because lines tie when only two or three tests exist.
 That's why it's used as a hint for the model rather than as the answer.
 
-### Agent ablation
+### Agent ablation with a real model
 
-`python -m bench.run_eval` (needs a free Groq key) compares three configurations and writes the table to
-`bench/results/agent.md`, which the app's Benchmark tab picks up automatically.
+With `groq:openai/gpt-oss-120b`, a strong 2026 model, every configuration fixed all 21 bugs on the visible
+tests, and 20 of 21 on the hidden tests:
+
+| Config | Plausible (visible tests) | Correct (hidden tests) |
+|---|---|---|
+| naive | 21/21 | 20/21 |
+| evidence | 21/21 | 20/21 |
+| foureyes | 21/21 | 20/21 |
+
+What that means: for a model this strong, small single-file bugs are easy, so this benchmark can't separate the
+configurations. FourEyes' value there is the guarantee: every accepted patch is verified and checked by the
+guardrails, rather than trusted. The one miss (`top_words`) was a gap in the benchmark: its hidden test expected
+alphabetical tie-breaking, which the code never stated. The function's docstring now states it (changed after
+this run). A run with a small model (`llama-3.1-8b-instant`) tests whether evidence and retries matter when the
+model is weaker; its results are saved as `bench/results/agent-llama-3-1-8b-instant.md`.
+
+Configurations:
 
 | Config | What the model gets |
 |---|---|

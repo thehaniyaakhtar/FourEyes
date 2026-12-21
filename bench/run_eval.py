@@ -259,12 +259,15 @@ def main() -> None:
     args = ap.parse_args()
 
     RESULTS_DIR.mkdir(exist_ok=True)
+    import os
+    import re
+    pinned = os.environ.get("FOUREYES_MODEL")  # e.g. a small model: results saved separately
     if args.repos and args.sbfl_only:
         res = eval_repos_sbfl()
         md = print_repos_sbfl(res)
         stem = "repo_sbfl"
     elif args.repos:
-        res = eval_repos_agent({"fixed-context": 0, "investigating": 4}, args.sleep)
+        res = eval_repos_agent({"fixed-context": 0, "investigating": 2}, args.sleep)
         md = print_repos_agent(res)
         stem = "repo_agent"
     elif args.sbfl_only:
@@ -275,6 +278,8 @@ def main() -> None:
         res = eval_agent(args.configs, args.sleep, args.limit)
         md = print_agent(res)
         stem = "agent"
+    if pinned and not args.sbfl_only:
+        stem += "-" + re.sub(r"[^a-z0-9]+", "-", pinned.lower()).strip("-")
     (RESULTS_DIR / f"{stem}.json").write_text(json.dumps(res, indent=2))
     (RESULTS_DIR / f"{stem}.md").write_text(md + "\n")
     print(f"\nSaved to {RESULTS_DIR}/{stem}.json and .md")

@@ -4,7 +4,7 @@
 """
 
 from bench.cases import CASES, fixed_source
-from fixproof.sandbox import run_tests
+from foureyes.sandbox import run_tests
 
 
 def main() -> int:

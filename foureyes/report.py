@@ -2,7 +2,7 @@
 
 In regulated environments an automated code change needs a record of what
 was changed, why, on what evidence, by which model, and how it was verified.
-Every FixProof run can be exported as Markdown (for humans) or JSON (for tools).
+Every FourEyes run can be exported as Markdown (for humans) or JSON (for tools).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def _decision(r: DebugReport) -> str:
 
 def to_dict(r: DebugReport, tests: str, config: AgentConfig) -> dict:
     return {
-        "tool": f"fixproof {__version__}",
+        "tool": f"foureyes {__version__}",
         "run_id": run_id(r.original_source, tests),
         "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "model": r.model_name,
@@ -66,7 +66,7 @@ def to_dict(r: DebugReport, tests: str, config: AgentConfig) -> dict:
 def to_markdown(r: DebugReport, tests: str, config: AgentConfig) -> str:
     d = to_dict(r, tests, config)
     lines = [
-        f"# FixProof audit report `{d['run_id']}`",
+        f"# FourEyes audit report `{d['run_id']}`",
         "",
         "| Field | Value |", "|---|---|",
         f"| Decision | **{d['decision']}** |",

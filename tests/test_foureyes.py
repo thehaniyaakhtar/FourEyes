@@ -3,11 +3,11 @@
 import os
 
 from bench.cases import CASES, fixed_source
-from fixproof.agent import AgentConfig, changed_lines, parse_reply, run_debug
-from fixproof.llm import ScriptedModel
-from fixproof.localize import ochiai, rank_lines, rank_of
-from fixproof.sandbox import run_tests
-from fixproof.static import lint
+from foureyes.agent import AgentConfig, changed_lines, parse_reply, run_debug
+from foureyes.llm import ScriptedModel
+from foureyes.localize import ochiai, rank_lines, rank_of
+from foureyes.sandbox import run_tests
+from foureyes.static import lint
 
 BUGGY = "def add(a, b):\n    return a - b\n\n\ndef neg(a):\n    return -a\n"
 FIXED = "def add(a, b):\n    return a + b\n\n\ndef neg(a):\n    return -a\n"
@@ -128,8 +128,8 @@ def test_every_benchmark_patch_applies():
 
 # ------------------------------------------------------------- guardrails --
 
-from fixproof.guardrails import check_patch  # noqa: E402
-from fixproof.report import to_dict, to_markdown  # noqa: E402
+from foureyes.guardrails import check_patch  # noqa: E402
+from foureyes.report import to_dict, to_markdown  # noqa: E402
 
 
 def test_reference_fixes_pass_guardrails():
@@ -174,8 +174,8 @@ def test_audit_report_contains_decision_and_diff():
 
 
 def test_cli_end_to_end(tmp_path, monkeypatch):
-    import fixproof.llm as llm
-    from fixproof.__main__ import main
+    import foureyes.llm as llm
+    from foureyes.__main__ import main
 
     (tmp_path / "calc.py").write_text(BUGGY)
     (tmp_path / "test_calc.py").write_text(TESTS.replace("from solution", "from calc"))

@@ -1,4 +1,4 @@
-"""FixProof benchmark: small, realistic, mostly finance-flavoured Python bugs.
+"""FourEyes benchmark: small, realistic, mostly finance-flavoured Python bugs.
 
 Each case has
   buggy    - the code the agent receives

@@ -118,7 +118,7 @@ def _parse_coverage(path: Path) -> dict[int, list[str]]:
 
 def run_tests(source: str, tests: str, with_coverage: bool = True) -> RunResult:
     """Write the two files to a temp dir and run pytest on them."""
-    with tempfile.TemporaryDirectory(prefix="fixproof_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="foureyes_") as tmp:
         work = Path(tmp)
         (work / SOURCE_NAME).write_text(source)
         (work / TEST_NAME).write_text(tests)

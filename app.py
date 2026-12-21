@@ -1,4 +1,4 @@
-"""FixProof web app.  Run locally with:  streamlit run app.py"""
+"""FourEyes web app.  Run locally with:  streamlit run app.py"""
 
 from __future__ import annotations
 
@@ -9,17 +9,17 @@ from pathlib import Path
 import streamlit as st
 
 from bench.cases import CASES
-from fixproof import ui
-from fixproof.agent import AgentConfig, debug
-from fixproof.llm import PROVIDERS, OpenAICompatModel
-from fixproof.report import run_id, to_json, to_markdown
+from foureyes import ui
+from foureyes.agent import AgentConfig, debug
+from foureyes.llm import PROVIDERS, OpenAICompatModel
+from foureyes.report import run_id, to_json, to_markdown
 
 ROOT = Path(__file__).parent
 RESULTS = ROOT / "bench" / "results"
 MAX_LINES = 300
 MAX_RUNS_PER_SESSION = 15  # protects the free-tier API quota on the public demo
 
-st.set_page_config(page_title="FixProof: every AI fix comes with proof", page_icon="🔎", layout="wide")
+st.set_page_config(page_title="FourEyes: a second pair of eyes for AI-written fixes", page_icon="👓", layout="wide")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 
 
@@ -49,7 +49,7 @@ with st.sidebar:
     available = [p for p in PROVIDERS if secret(PROVIDERS[p]["key_env"])]
     provider = st.selectbox("Provider", list(PROVIDERS),
                             index=list(PROVIDERS).index(available[0]) if available else 0)
-    model_name = st.text_input("Model ID", value=secret("FIXPROOF_MODEL") or PROVIDERS[provider]["default_model"])
+    model_name = st.text_input("Model ID", value=secret("FOUREYES_MODEL") or PROVIDERS[provider]["default_model"])
     user_key = st.text_input("Your own API key (optional)", type="password",
                              help="Used for this browser session only and never stored.")
     st.markdown("### Agent")
@@ -64,14 +64,14 @@ with st.sidebar:
 
 stats = [("Seeded bugs, mostly finance logic", str(n_cases)),
          ("Hidden tests the agent never sees", str(n_hidden))]
-if agent_res and "fixproof" in agent_res.get("configs", {}):
-    c = agent_res["configs"]["fixproof"]
+if agent_res and "foureyes" in agent_res.get("configs", {}):
+    c = agent_res["configs"]["foureyes"]
     stats.append(("Fixed and correct on hidden tests", f"{c['correct']}/{c['n']}"))
 if sbfl:
     stats.append(("Bugs ranked top 3 by statistics alone",
                   f"{sbfl['summary']['ochiai']['top3']}/{sbfl['n']}"))
 stats.append(("Guardrail checks on every patch", "3"))
-st.html(ui.hero(stats))
+st.html(ui.hero(stats, model_name or PROVIDERS[provider]["default_model"]))
 
 tab_debug, tab_bench, tab_how = st.tabs(["Debug a bug", "Benchmark", "How it works"])
 
@@ -196,17 +196,19 @@ with tab_debug:
                     tokens = model.usage.prompt_tokens + model.usage.completion_tokens
                     body = (f"{a.verification.summary()} after {len(report.attempts)} attempt(s), "
                             f"{model.usage.calls} model call(s)" + (f", {tokens:,} tokens" if tokens else "") +
-                            ". Guardrails passed. The fix still needs a human reviewer before it ships.")
-                    st.html(ui.verdict(True, a.verification.summary(), body))
+                            ". Maker and checker have signed; the last signature is yours.")
+                    st.html(ui.verdict(True, a.verification.summary(), body, maker=model.name,
+                                       checker=f"{a.verification.summary()}, guardrails clear"))
                 else:
                     st.html(ui.verdict(False, "no verified fix",
-                                       report.note + " Escalate to a developer; the audit report has the evidence."))
+                                       report.note + " Escalate to a developer; the audit report has the evidence.",
+                                       maker=model.name, checker="rejected every proposed patch"))
                 rid = run_id(source, tests)
                 c1, c2, c3, _ = st.columns([1, 1, 1, 2])
                 if report.fixed and report.final_source:
                     c1.download_button("Download fixed file", report.final_source, "solution.py")
-                c2.download_button("Audit report (.md)", to_markdown(report, tests, cfg), f"fixproof-{rid}.md")
-                c3.download_button("Audit report (.json)", to_json(report, tests, cfg), f"fixproof-{rid}.json")
+                c2.download_button("Audit report (.md)", to_markdown(report, tests, cfg), f"foureyes-{rid}.md")
+                c3.download_button("Audit report (.json)", to_json(report, tests, cfg), f"foureyes-{rid}.json")
 
 # ----------------------------------------------------------------- benchmark --
 
@@ -223,7 +225,7 @@ with tab_bench:
                 f"<code>{ui.e(agent_res.get('model', ''))}</code></h3>" +
                 ui.table(["Configuration", "Plausible", "Correct", "First guess on bug line", "Calls per bug"], rows)
                 + "<p class='fp-sub' style='margin-top:10px'>naive = code and tests only, one answer. "
-                  "evidence = plus test failures, lint and suspicious lines. fixproof = plus verification "
+                  "evidence = plus test failures, lint and suspicious lines. foureyes = plus verification "
                   "and retries.</p></div>")
     else:
         st.html("<div class='fp-sheet'><h3>Agent ablation</h3><p class='fp-sub'>Not run yet. Run "
@@ -238,7 +240,7 @@ with tab_bench:
                 "<p class='fp-sub'>Bugs whose real line lands in the top 3 suspicious lines, by formula.</p>"
                 + ui.bars(bar_rows) +
                 "<p class='fp-sub' style='margin-top:14px'>Small programs with two or three tests produce "
-                "many ties, so statistics alone is a weak debugger. FixProof uses it as a hint for the model, "
+                "many ties, so statistics alone is a weak debugger. FourEyes uses it as a hint for the model, "
                 "and Ochiai is the default because it ranked best.</p>"
                 + ui.table(["Bug", "Type", "Real bug line", "Ochiai rank"], per_case) + "</div>")
 
@@ -265,7 +267,7 @@ digraph {
   run -> lint -> sbfl -> llm -> verify;
   verify -> done [label=" all pass"];
   verify -> llm [label=" rejected: send back\\n failure and diff", style=dashed, constraint=false];
-}""", use_container_width=True)
+}""", width="stretch")
     with b:
         st.html("""<div class='fp-sheet'><dl class='fp-kv'>
 <dt>Sandbox</dt><dd>Separate process with CPU, memory and time limits and an empty environment, so user code

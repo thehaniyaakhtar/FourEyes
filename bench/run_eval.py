@@ -1,10 +1,10 @@
-"""Evaluate FixProof on the benchmark.
+"""Evaluate FourEyes on the benchmark.
 
   # Fault-localization only (no API key needed):
   python -m bench.run_eval --sbfl-only
 
   # Full ablation, needs GROQ_API_KEY or GEMINI_API_KEY:
-  python -m bench.run_eval --configs naive evidence fixproof
+  python -m bench.run_eval --configs naive evidence foureyes
 
 Metrics
   plausible  - patch passes the VISIBLE tests (what the agent can check)
@@ -23,9 +23,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from bench.cases import CASES, fixed_source
-from fixproof.agent import AgentConfig, changed_lines, run_debug
-from fixproof.localize import FORMULAS, rank_lines, rank_of
-from fixproof.sandbox import run_tests
+from foureyes.agent import AgentConfig, changed_lines, run_debug
+from foureyes.localize import FORMULAS, rank_lines, rank_of
+from foureyes.sandbox import run_tests
 
 RESULTS_DIR = Path(__file__).parent / "results"
 
@@ -92,7 +92,7 @@ def print_sbfl(res: dict) -> str:
 
 
 def eval_agent(config_names: list[str], sleep: float, limit: int | None) -> dict:
-    from fixproof.llm import model_from_env
+    from foureyes.llm import model_from_env
 
     out: dict = {"configs": {}, "started": datetime.now(timezone.utc).isoformat()}
     cases = CASES[:limit] if limit else CASES
@@ -146,7 +146,7 @@ def print_agent(res: dict) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sbfl-only", action="store_true")
-    ap.add_argument("--configs", nargs="+", default=["naive", "evidence", "fixproof"])
+    ap.add_argument("--configs", nargs="+", default=["naive", "evidence", "foureyes"])
     ap.add_argument("--sleep", type=float, default=2.0, help="seconds between cases (rate limits)")
     ap.add_argument("--limit", type=int, default=None, help="only run the first N cases")
     args = ap.parse_args()

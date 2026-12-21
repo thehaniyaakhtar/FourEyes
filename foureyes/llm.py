@@ -101,7 +101,7 @@ def model_from_env(provider: str | None = None, model: str | None = None) -> Ope
     for p in order:
         key = os.environ.get(PROVIDERS[p]["key_env"])
         if key:
-            return OpenAICompatModel(p, key, model or os.environ.get("FIXPROOF_MODEL"))
+            return OpenAICompatModel(p, key, model or os.environ.get("FOUREYES_MODEL"))
     raise RuntimeError(
         "No API key found. Set GROQ_API_KEY (free at console.groq.com) "
         "or GEMINI_API_KEY (free at aistudio.google.com)."

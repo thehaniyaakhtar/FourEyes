@@ -1,5 +1,8 @@
 """HTML/CSS building blocks for the Streamlit app ("audit ledger" design).
 
+The name comes from the banking four-eyes (maker-checker) principle: the LLM is the
+maker, tests and guardrails are the checker, and a human is the final approver.
+
 Design idea: in a bank, an automated change is a claim that needs evidence and
 sign-off. The UI reads like a ledger: ruled rows, navy ink, and a rubber-stamp
 verdict on every attempt. The stamp is the one loud element; the rest is quiet.
@@ -38,49 +41,57 @@ textarea{font-family:var(--mono) !important;font-size:13px !important;line-heigh
 .stDownloadButton>button:hover{border-color:var(--ink);color:var(--ink);}
 :focus-visible{outline:2px solid #3B6FD8 !important;outline-offset:2px;}
 
-.fp-hero{position:relative;overflow:hidden;background:var(--ink);color:#fff;border-radius:8px;
-  padding:34px 38px 0;margin-bottom:30px;
-  background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 30px),
-    radial-gradient(120% 90% at 100% 0%,#22386a 0%,var(--ink) 60%);}
-.fp-hero-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:40px;align-items:center;}
-.fp-hero-grid>*{min-width:0;}
-.fp-mark{font-family:'IBM Plex Sans Condensed',sans-serif !important;font-weight:700;font-size:15px;letter-spacing:.04em;
-  display:inline-flex;gap:8px;align-items:center;border:2px solid var(--gold);color:var(--gold);padding:2px 9px;
-  border-radius:3px;margin-bottom:20px;}
-.fp-hero h1{font-family:'IBM Plex Sans Condensed',sans-serif !important;font-weight:700;font-size:60px;line-height:1;
-  letter-spacing:-.015em;margin:0 0 18px;color:#fff !important;}
-.fp-hero p{font-size:17px;line-height:1.6;color:#C9D3E6;max-width:52ch;margin:0;}
-.fp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:30px;border-top:1px solid rgba(255,255,255,.16);}
-.fp-stat{padding:16px 18px 20px 0;}
-.fp-stat+.fp-stat{padding-left:18px;border-left:1px solid rgba(255,255,255,.16);}
-.fp-stat b{display:block;font-family:'IBM Plex Sans Condensed',sans-serif !important;font-size:34px;line-height:1.05;
-  color:var(--gold);font-variant-numeric:tabular-nums;}
-.fp-stat span{font-size:13px;color:#AEB9CF;}
+.fp-hero{isolation:isolate;display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:center;padding:6px 0 26px;}
+.fp-hero>*{min-width:0;}
+.fp-mark{display:inline-flex;align-items:center;gap:9px;margin-bottom:20px;font-family:'IBM Plex Sans Condensed',sans-serif !important;
+  font-weight:700;font-size:19px;color:var(--ink);}
+.fp-mark i{display:inline-flex;gap:3px;}
+.fp-mark i::before,.fp-mark i::after{content:"";width:13px;height:13px;border-radius:50%;border:2.5px solid var(--ink);}
+.fp-mark i::after{border-color:var(--gold);background:var(--gold);}
+.fp-hero h1{font-family:'IBM Plex Sans Condensed',sans-serif !important;font-weight:700;font-size:56px;line-height:1.02;
+  letter-spacing:-.015em;margin:0 0 18px;color:var(--ink) !important;}
+.fp-hero p{font-size:17px;line-height:1.6;color:var(--ink2);max-width:54ch;margin:0;}
+.fp-hero p b{color:var(--ink);font-weight:600;}
+.fp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--rule);
+  border-bottom:3px solid var(--ink);background:var(--sheet);border-radius:4px;margin:0 0 30px;}
+.fp-stat{padding:14px 16px;border-right:1px solid var(--rule);}
+.fp-stat:last-child{border-right:none;}
+.fp-stat b{display:block;font-family:'IBM Plex Sans Condensed',sans-serif !important;font-size:32px;line-height:1.05;
+  color:var(--ink);font-variant-numeric:tabular-nums;}
+.fp-stat span{font-size:13px;color:var(--ink2);}
 
-.fp-demo{background:#FBFCFD;color:var(--ink);border-radius:6px;padding:16px 18px 74px;position:relative;
-  box-shadow:0 18px 40px rgba(0,0,0,.35);transform:rotate(1.2deg);font-family:var(--mono);font-size:12.5px;}
-.fp-demo .bar{display:flex;justify-content:space-between;font-family:'IBM Plex Sans',sans-serif;font-size:12px;
-  color:var(--ink2);border-bottom:1px solid var(--rule);padding-bottom:8px;margin-bottom:10px;}
-.fp-demo .l{white-space:pre;padding:2px 6px;border-radius:3px;line-height:1.7;}
+.fp-demo{position:relative;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:14px 18px 18px;
+  font-family:var(--mono);font-size:12.5px;color:var(--ink);padding-bottom:70px;}
+.fp-demo::before{content:"";position:absolute;inset:7px -7px -7px 7px;border:1px solid var(--rule);border-radius:4px;
+  background:#EEF1F6;z-index:-1;}
+.fp-demo .bar{display:flex;justify-content:space-between;font-family:'IBM Plex Sans',sans-serif;font-size:12.5px;
+  color:var(--ink2);border-bottom:2px solid var(--ink);padding-bottom:7px;margin-bottom:8px;}
+.fp-demo .bar b{color:var(--ink);font-weight:600;}
+.fp-demo .l{white-space:pre;padding:1px 6px;border-radius:2px;line-height:1.75;overflow:hidden;}
 .fp-demo .ln{color:#8A94A6;display:inline-block;width:18px;}
-.fp-demo .bug{position:relative;}
 .fp-demo .fix{background:#E7F4EC;}
-.fp-demo .ticks{font-family:'IBM Plex Sans',sans-serif;font-size:12.5px;margin-top:12px;display:flex;gap:12px;color:var(--proof);}
-.fp-demo .fp-stamp{right:18px;top:auto;bottom:14px;font-size:22px;}
+.fp-sign{display:grid;grid-template-columns:76px 1fr 22px;gap:4px 10px;align-items:end;margin-top:14px;
+  font-family:'IBM Plex Sans',sans-serif;font-size:13px;}
+.fp-sign dt{color:var(--ink2);}
+.fp-sign dd{margin:0;border-bottom:1px solid var(--ink);padding-bottom:2px;font-family:var(--mono);font-size:12px;}
+.fp-sign em{font-style:normal;color:var(--proof);font-weight:700;text-align:center;}
+.fp-sign em.wait{color:#B7791F;}
+.fp-demo .fp-stamp{right:20px;top:auto;bottom:12px;font-size:21px;}
 @media (prefers-reduced-motion:no-preference){
-  .fp-demo .bug{animation:bug 8s infinite;}
-  .fp-demo .bug .t{animation:strike 8s infinite;}
-  .fp-demo .fix{animation:fixin 8s infinite;}
-  .fp-demo .ticks i{animation:tick 8s infinite;opacity:0;}
-  .fp-demo .ticks i:nth-child(2){animation-delay:.25s}.fp-demo .ticks i:nth-child(3){animation-delay:.5s}
-  .fp-demo .fp-stamp{animation:slam 8s infinite;}
+  .fp-demo .bug{animation:bug 9s infinite;}
+  .fp-demo .bug .t{animation:strike 9s infinite;}
+  .fp-demo .fix{animation:fixin 9s infinite;}
+  .fp-demo .s1{animation:sign1 9s infinite;}
+  .fp-demo .s2{animation:sign2 9s infinite;}
+  .fp-demo .fp-stamp{animation:slam 9s infinite;}
 }
-@keyframes bug{0%,12%{background:transparent}20%,92%{background:rgba(194,65,12,.22)}100%{background:transparent}}
-@keyframes strike{0%,30%{text-decoration:none;opacity:1}36%,92%{text-decoration:line-through;opacity:.5}100%{opacity:1}}
-@keyframes fixin{0%,38%{opacity:0;transform:translateX(-10px);max-height:0}46%,92%{opacity:1;transform:none;max-height:30px}100%{opacity:0;max-height:0}}
-@keyframes tick{0%,52%{opacity:0}58%,92%{opacity:1}100%{opacity:0}}
-@keyframes slam{0%,66%{opacity:0;transform:rotate(-8deg) scale(2.2)}71%{opacity:.95;transform:rotate(-8deg) scale(.94)}
-  74%,92%{opacity:.92;transform:rotate(-8deg) scale(1)}100%{opacity:0;transform:rotate(-8deg) scale(1)}}
+@keyframes sign1{0%,44%{opacity:0}49%,94%{opacity:1}100%{opacity:0}}
+@keyframes sign2{0%,58%{opacity:0}63%,94%{opacity:1}100%{opacity:0}}
+@keyframes bug{0%,10%{background:transparent}18%,94%{background:rgba(194,65,12,.2)}100%{background:transparent}}
+@keyframes strike{0%,26%{text-decoration:none;opacity:1}32%,94%{text-decoration:line-through;opacity:.5}100%{opacity:1}}
+@keyframes fixin{0%,32%{opacity:0;transform:translateX(-10px)}40%,94%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes slam{0%,70%{opacity:0;transform:rotate(-7deg) scale(2.2)}75%{opacity:.95;transform:rotate(-7deg) scale(.94)}
+  78%,94%{opacity:.92;transform:rotate(-7deg) scale(1)}100%{opacity:0;transform:rotate(-7deg) scale(1)}}
 
 .fp-section{font-family:'IBM Plex Sans Condensed',sans-serif !important;font-weight:700;font-size:26px;margin:26px 0 4px;padding-left:12px;border-left:4px solid var(--gold);}
 .fp-sub{color:var(--ink2);font-size:14px;margin:0 0 14px;}
@@ -136,13 +147,14 @@ details.fp-out pre{font-family:var(--mono);font-size:12px;background:#FBFCFD;bor
 .fp-verdict .fp-stamp{position:static;font-size:30px;padding:10px 18px;}
 .fp-verdict p{margin:0;font-size:16px;line-height:1.55;max-width:62ch;}
 
+.fp-verdict .fp-sign{margin-top:12px;max-width:560px;grid-template-columns:90px 1fr 22px;}
 .fp-bars{display:grid;grid-template-columns:110px 1fr 54px;gap:8px 14px;align-items:center;font-size:14px;}
 .fp-bar{height:12px;background:#E6EAF0;border-radius:2px;overflow:hidden;}
 .fp-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ink),#2F4A86);}
 .fp-table{width:100%;border-collapse:collapse;font-size:14px;background:var(--sheet);}
 .fp-table th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 10px;}
 .fp-table td{border-bottom:1px solid var(--rule);padding:7px 10px;font-variant-numeric:tabular-nums;}
-@media (max-width:820px){.fp-hero{padding:24px 20px 0;}.fp-hero-grid{grid-template-columns:1fr;}.fp-hero h1{font-size:40px;}.fp-stats{grid-template-columns:1fr 1fr;}.fp-stat:nth-child(3){padding-left:0;border-left:none;}.fp-demo{transform:none;font-size:10.5px;padding:14px 12px 70px;overflow-x:auto;}.fp-hero p{font-size:16px;}
+@media (max-width:820px){.fp-hero{grid-template-columns:1fr;gap:28px;}.fp-hero h1{font-size:40px;}.fp-stats{grid-template-columns:1fr 1fr;}.fp-stat{border-bottom:1px solid var(--rule);}.fp-demo{font-size:10.5px;padding:12px 10px 64px;}.fp-demo::before{display:none;}.fp-hero p{font-size:16px;}
   .fp-steps{grid-template-columns:1fr 1fr;}.fp-attempt{padding-right:22px;padding-top:70px;}
   .fp-kv{grid-template-columns:1fr;}}
 </style>
@@ -159,30 +171,31 @@ STAGES = [
 ]
 
 
-def hero(stats: list[tuple[str, str]]) -> str:
+def hero(stats: list[tuple[str, str]], model: str) -> str:
     cells = "".join(f"<div class='fp-stat'><b>{e(v)}</b><span>{e(k)}</span></div>" for k, v in stats)
     return f"""
 <div class="fp-hero">
-  <div class="fp-hero-grid">
-    <div>
-      <div class="fp-mark">FixProof</div>
-      <h1>Every AI fix comes with proof.</h1>
-      <p>Give it a failing Python module and its tests. FixProof gathers evidence, asks an LLM for the
-      root cause, and accepts a patch only after your tests and its guardrails sign off. Every run leaves
-      an audit record.</p>
-    </div>
-    <div class="fp-demo" aria-label="Animated example: a VWAP bug is found, fixed and verified">
-      <div class="bar"><span>vwap.py</span><span>test_weighted failing</span></div>
-      <div class="l"><span class="ln">5</span>notional = sum(p * v for p, v in trades)</div>
-      <div class="l"><span class="ln">6</span>volume = sum(v for _, v in trades)</div>
-      <div class="l bug"><span class="ln">7</span><span class="t">return round(notional / len(trades), 4)</span></div>
-      <div class="l fix"><span class="ln">7</span>return round(notional / volume, 4)</div>
-      <div class="ticks"><i>✓ test_empty</i><i>✓ test_single</i><i>✓ test_weighted</i></div>
-      {stamp(True, "3/3 tests passing")}
-    </div>
+  <div>
+    <div class="fp-mark"><i aria-hidden="true"></i>FourEyes</div>
+    <h1>No AI fix ships without a second pair of eyes.</h1>
+    <p>Banks never let one person make and approve a change. FourEyes applies that rule to AI-written code:
+    the <b>model proposes</b> a fix, your <b>tests and guardrails check</b> it, and a <b>human approves</b>
+    with a full audit record.</p>
   </div>
-  <div class="fp-stats">{cells}</div>
-</div>"""
+  <div class="fp-demo" aria-label="Animated example: a VWAP bug is fixed by the model and checked by the tests">
+    <div class="bar"><b>vwap.py</b><span>test_weighted failing</span></div>
+    <div class="l"><span class="ln">5</span>notional = sum(p * v for p, v in trades)</div>
+    <div class="l"><span class="ln">6</span>volume = sum(v for _, v in trades)</div>
+    <div class="l bug"><span class="ln">7</span><span class="t">return round(notional / len(trades), 4)</span></div>
+    <div class="l fix"><span class="ln">7</span>return round(notional / volume, 4)</div>
+    <dl class="fp-sign">
+      <dt>Maker</dt><dd class="s1">{e(model)}</dd><em class="s1">✓</em>
+      <dt>Checker</dt><dd class="s2">3/3 tests, guardrails clear</dd><em class="s2">✓</em>
+    </dl>
+    {stamp(True, "3/3 tests passing")}
+  </div>
+</div>
+<div class="fp-stats">{cells}</div>"""
 
 
 def steps(states: list[str], notes: list[str]) -> str:
@@ -249,8 +262,13 @@ def attempt_card(a) -> str:
 </div>"""
 
 
-def verdict(ok: bool, headline: str, body: str) -> str:
-    return (f"<div class='fp-verdict'>{stamp(ok, headline)}<p>{e(body)}</p></div>")
+def verdict(ok: bool, headline: str, body: str, maker: str = "", checker: str = "") -> str:
+    sign = ""
+    if maker:
+        sign = (f"<dl class='fp-sign'><dt>Maker</dt><dd>{e(maker)}</dd><em>✓</em>"
+                f"<dt>Checker</dt><dd>{e(checker)}</dd><em class='{'' if ok else 'wait'}'>{'✓' if ok else '✗'}</em>"
+                f"<dt>Approver</dt><dd>you, after review</dd><em class='wait'>…</em></dl>")
+    return (f"<div class='fp-verdict'>{stamp(ok, headline)}<div><p>{e(body)}</p>{sign}</div></div>")
 
 
 def bars(rows: list[tuple[str, int, int]]) -> str:

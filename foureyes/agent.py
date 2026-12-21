@@ -37,8 +37,8 @@ class AgentConfig:
             "naive": cls(use_test_output=False, use_lint=False, use_sbfl=False, max_attempts=1),
             # Give the model tool evidence, but trust its first answer.
             "evidence": cls(max_attempts=1),
-            # Full FixProof: evidence + verify each patch + retry with feedback.
-            "fixproof": cls(max_attempts=3),
+            # Full FourEyes: evidence + verify each patch + retry with feedback.
+            "foureyes": cls(max_attempts=3),
         }[name]
 
 

@@ -1,7 +1,7 @@
 """Command-line interface.
 
-    python -m fixproof path/to/module.py path/to/test_module.py [--write] [--report audit.md]
-    python -m fixproof --case vwap --report audit.md        # run a benchmark bug
+    python -m foureyes path/to/module.py path/to/test_module.py [--write] [--report audit.md]
+    python -m foureyes --case vwap --report audit.md        # run a benchmark bug
 
 Exit code 0 = verified fix found (or nothing to fix), 1 = no verified fix.
 The tests must import from `solution`, or from the module's own name
@@ -38,7 +38,7 @@ def _load(args) -> tuple[str, str, Path | None]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="fixproof", description="Test-verified AI debugging.")
+    ap = argparse.ArgumentParser(prog="foureyes", description="Test-verified AI debugging.")
     ap.add_argument("source", nargs="?")
     ap.add_argument("tests", nargs="?")
     ap.add_argument("--case", help="run a benchmark case by name instead of files")

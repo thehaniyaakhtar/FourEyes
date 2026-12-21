@@ -56,10 +56,11 @@ def test_extract_blocks_path_traversal(tmp_path):
     assert not (tmp_path / "evil.py").exists()
 
 
-def test_scan_rejects_third_party_imports(tmp_path):
+def test_missing_dependency_is_named_and_run_stops(tmp_path):
     root = make_repo(tmp_path, extra={"shop/stats.py": "import numpy\n"})
-    with pytest.raises(RepoError, match="numpy"):
-        scan(root)
+    assert scan(root).missing_imports == ["numpy"]
+    report = run_debug_repo(str(root), ScriptedModel(["unused"]))
+    assert "numpy" in report.note and "dependency installs" in report.note and not report.attempts
 
 
 def test_cross_file_localization(tmp_path):
@@ -109,3 +110,127 @@ def test_cli_repo_mode_writes_patch_that_applies(tmp_path, monkeypatch):
     subprocess.run(["git", "apply", str(patch)], cwd=root, check=True)  # the patch really applies
     assert (root / "shop/rates.py").read_text() == RATES
     assert "ACCEPTED" in (tmp_path / "audit.md").read_text()
+
+
+# ----------------------------------------------------------- upgrades --
+
+def test_agent_investigates_with_tools_then_fixes(tmp_path):
+    root = make_repo(tmp_path)
+    seen = []
+
+    def script(system, user):
+        seen.append(user)
+        step = len(seen)
+        if step == 1:
+            return "ACTION: CALLERS rate"
+        if step == 2:
+            return "ACTION: RUN tests/test_pricing.py::test_gold_discount"
+        return answer({"shop/rates.py": RATES})
+
+    report = run_debug_repo(str(root), ScriptedModel(script))
+    a = report.attempts[0]
+    assert report.fixed and [x[0] for x in a.actions] == ["CALLERS rate", "RUN tests/test_pricing.py::test_gold_discount"]
+    assert "shop/pricing.py" in seen[1] and "discounted" in seen[1]  # CALLERS observation fed back
+    assert "0/1 tests passing" in seen[2]                            # RUN observation fed back
+
+
+def test_opened_file_may_be_edited_but_budget_is_enforced(tmp_path):
+    root = make_repo(tmp_path, extra={"shop/util.py": "def helper():\n    return 1\n"})
+    replies = ["ACTION: OPEN shop/util.py"] + ["ACTION: SEARCH rate"] * 10 + [answer({"shop/rates.py": RATES})]
+    model = ScriptedModel(replies)
+    from foureyes.repo_agent import RepoConfig
+    report = run_debug_repo(str(root), model, RepoConfig(explore_steps=2, max_attempts=1))
+    a = report.attempts[0]
+    assert len(a.actions) == 2          # budget respected
+    assert not a.files                  # the forced final reply was another ACTION, so no patch
+    report2 = run_debug_repo(str(root), ScriptedModel(["ACTION: OPEN shop/util.py",
+                             answer({"shop/util.py": "def helper():\n    return 2\n", "shop/rates.py": RATES})]),
+                             RepoConfig(explore_steps=2, max_attempts=1))
+    assert not any(f.kind == "unshown-file" for f in report2.attempts[0].flags)  # opened => allowed
+
+
+def test_bad_patch_is_rejected_by_affected_tests_without_full_suite(tmp_path):
+    root = make_repo(tmp_path)
+    wrong = RATES.replace("0.10", "0.20")
+    report = run_debug_repo(str(root), ScriptedModel([answer({"shop/rates.py": wrong})]),
+                            __import__("foureyes.repo_agent", fromlist=["RepoConfig"]).RepoConfig(max_attempts=1))
+    a = report.attempts[0]
+    assert not a.accepted and "affected tests" in a.targeted
+    assert len(a.verification.tests) == 2  # gold + basic touch rates.py; test_total was never run
+
+
+def test_unittest_style_repo(tmp_path):
+    root = make_repo(tmp_path, extra={"tests/test_pricing.py": (
+        "import unittest\nfrom shop.pricing import discounted, total\n\n\n"
+        "class PricingTests(unittest.TestCase):\n"
+        "    def test_gold(self):\n        self.assertEqual(discounted(200, 'gold'), 180.0)\n\n"
+        "    def test_total(self):\n        self.assertEqual(total([1, 2]), 3)\n")})
+    report = run_debug_repo(str(root), ScriptedModel([answer({"shop/rates.py": RATES})]))
+    assert report.fixed
+    assert report.initial_run.nodeids["tests.test_pricing.PricingTests.test_gold"] == \
+        "tests/test_pricing.py::PricingTests::test_gold"
+
+
+def test_call_chain_links_test_to_cause(tmp_path):
+    from foureyes.codemap import build, call_chains
+    root = make_repo(tmp_path)
+    files = ["shop/rates.py", "shop/pricing.py", "tests/test_pricing.py"]
+    chain = call_chains(build(root, files), [("shop/rates.py", 3)])[0]
+    assert chain == "test_pricing.py (2 tests) -> pricing.discounted -> rates.rate (line 3)"
+
+
+def test_requirements_are_sanitised():
+    from foureyes.deps import requirements_for
+    assert requirements_for([], ["yaml", "numpy"]) == ["numpy", "pyyaml"]
+    assert requirements_for(["pytest", "requests>=2"], []) == ["requests>=2"]
+    for bad in (["--index-url=http://evil"], ["git+https://x/y"], ["../local"]):
+        with pytest.raises(RepoError):
+            requirements_for(bad, [])
+    with pytest.raises(RepoError, match="at most"):
+        requirements_for([f"pkg{i}" for i in range(20)], [])
+
+
+@pytest.mark.network
+def test_wheel_install_unlocks_a_repo_with_a_dependency(tmp_path, monkeypatch):
+    import foureyes.deps as deps
+    from foureyes.repo_agent import RepoConfig
+    monkeypatch.setattr(deps, "CACHE", tmp_path / "cache")
+    extra = {"shop/fmt.py": "from tabulate import tabulate\n\n\ndef table(rows):\n    return tabulate(rows)\n",
+             "requirements.txt": "tabulate\n"}
+    root = make_repo(tmp_path, extra=extra)
+    report = run_debug_repo(str(root), ScriptedModel([answer({"shop/rates.py": RATES})]),
+                            RepoConfig(install_deps=True))
+    assert report.fixed, report.note
+    assert (tmp_path / "cache").exists()
+
+
+def test_pr_opener_pushes_branch_and_calls_gh(tmp_path, monkeypatch):
+    import subprocess
+
+    from foureyes.pr import open_pr
+    git = lambda *a, cwd: subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True)  # noqa: E731
+    remote = tmp_path / "remote.git"
+    git("init", "-q", "--bare", str(remote), cwd=tmp_path)
+    root = make_repo(tmp_path)
+    git("init", "-q", "-b", "main", cwd=root)
+    git("-c", "user.name=t", "-c", "user.email=t@t", "add", "-A", cwd=root)
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init", cwd=root)
+    git("remote", "add", "origin", str(remote), cwd=root)
+    # fake gh: record arguments instead of calling GitHub
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    (bindir / "gh").write_text(f"#!/bin/sh\necho \"$@\" > {tmp_path}/gh_args\necho https://github.com/o/r/pull/7\n")
+    (bindir / "gh").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bindir}:" + __import__("os").environ["PATH"])
+
+    report = run_debug_repo(str(root), ScriptedModel([answer({"shop/rates.py": RATES})]))
+    (tmp_path / "fix.patch").write_text(report.final_source)
+    (tmp_path / "audit.md").write_text("# audit")
+    url = open_pr(root, tmp_path / "fix.patch", tmp_path / "audit.md", maker="groq:test")
+    assert url.endswith("/pull/7")
+    branches = git("branch", "-a", "--list", cwd=remote).stdout
+    assert "foureyes/fix-" in branches                                   # branch pushed
+    log = git("log", "--format=%an|%s", "-1", branches.split()[-1], cwd=remote).stdout
+    assert log.startswith("foureyes[bot]|FourEyes: verified fix")
+    args = (tmp_path / "gh_args").read_text()
+    assert "pr create --base main" in args and "--body-file" in args

@@ -193,8 +193,8 @@ What that means: for a model this strong, small single-file bugs are easy, so th
 configurations. FourEyes' value there is the guarantee: every accepted patch is verified and checked by the
 guardrails, rather than trusted. The one miss (`top_words`) was a gap in the benchmark: its hidden test expected
 alphabetical tie-breaking, which the code never stated. The function's docstring now states it (changed after
-this run). A run with a small model (`llama-3.1-8b-instant`) tests whether evidence and retries matter when the
-model is weaker; its results are saved as `bench/results/agent-llama-3-1-8b-instant.md`.
+this run). A run with a small model (`allam-2-7b`, 7B parameters) tests whether evidence and retries matter when the
+model is weaker; its results are saved as `bench/results/agent-allam-2-7b.md`.
 
 Configurations:
 

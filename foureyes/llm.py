@@ -24,6 +24,12 @@ PROVIDERS = {
         "default_model": "gemini-flash-latest",
         "key_env": "GEMINI_API_KEY",
     },
+    "openrouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "default_model": "openrouter/free",  # OpenRouter's router that picks an available free model
+        "key_env": "OPENROUTER_API_KEY",
+        "tpm": None,
+    },
     "openai": {
         "base_url": "https://api.openai.com/v1",
         "default_model": "gpt-4o-mini",
@@ -62,6 +68,7 @@ class OpenAICompatModel:
     reply_reserve: int = 1200             # tokens assumed for each reply when pacing
     notify: Callable[[str], None] | None = None  # called with a message when we wait for the rate limit
     reply_log: list[str] = field(default_factory=list)  # every reply, for recording runs
+    max_retries: int = 5                  # SDK retries (honouring retry-after) before giving up
 
     def __post_init__(self) -> None:
         from openai import OpenAI  # imported lazily so tests don't need it
@@ -73,7 +80,8 @@ class OpenAICompatModel:
             self.tpm_limit = int(env) if env else cfg.get("tpm")
         self._window: list[tuple[float, int]] = []  # (timestamp, tokens) in the last minute
         # The SDK retries 429s itself and honours the server's retry-after header.
-        self._client = OpenAI(api_key=self.api_key, base_url=cfg["base_url"], max_retries=5, timeout=90)
+        self._client = OpenAI(api_key=self.api_key, base_url=cfg["base_url"], max_retries=self.max_retries,
+                              timeout=90)
 
     def _pace(self, tokens: int) -> None:
         if not self.tpm_limit:
@@ -128,6 +136,72 @@ class ScriptedModel:
         return self.replies[min(self.usage.calls - 1, len(self.replies) - 1)]
 
 
+# Errors that mean "this provider can't serve us right now": rate limits, outages, timeouts,
+# a bad key or a model that no longer exists. The fallback chain moves on when it sees one.
+_SWITCH_STATUS = {401, 403, 404, 408, 409, 429, 500, 502, 503, 504}
+_SWITCH_NAMES = {"RateLimitError", "APIConnectionError", "APITimeoutError", "InternalServerError",
+                 "AuthenticationError", "PermissionDeniedError", "NotFoundError"}
+
+
+def should_switch(exc: Exception) -> bool:
+    return getattr(exc, "status_code", None) in _SWITCH_STATUS or type(exc).__name__ in _SWITCH_NAMES
+
+
+@dataclass
+class FallbackModel:
+    """Several free providers behind one interface.
+
+    Calls go to the current provider. If it is rate-limited, down, or rejects the key or model,
+    the chain switches to the next provider straight away (no long waits) and stays there.
+    Only if every provider fails does it wait briefly and go round once more.
+    """
+
+    models: list
+    notify: Callable[[str], None] | None = None
+    usage: Usage = field(default_factory=Usage)
+    reply_log: list[str] = field(default_factory=list)
+    rounds: int = 2
+    pause: float = 20.0
+    current: int = 0
+
+    @property
+    def name(self) -> str:
+        return self.models[self.current].name
+
+    @property
+    def chain(self) -> str:
+        return " -> ".join(m.name for m in self.models)
+
+    def chat(self, system: str, user: str) -> str:
+        errors: list[str] = []
+        for round_ in range(self.rounds):
+            for step in range(len(self.models)):
+                i = (self.current + step) % len(self.models)
+                model = self.models[i]
+                if self.notify and hasattr(model, "notify"):
+                    model.notify = self.notify
+                try:
+                    reply = model.chat(system, user)
+                except Exception as exc:
+                    if not should_switch(exc):
+                        raise
+                    errors.append(f"{model.name}: {type(exc).__name__}")
+                    nxt = self.models[(i + 1) % len(self.models)]
+                    if self.notify and len(self.models) > 1:
+                        self.notify(f"{model.name} is unavailable ({type(exc).__name__}); switching to {nxt.name}")
+                    continue
+                self.current = i
+                for k in ("calls", "prompt_tokens", "completion_tokens"):
+                    setattr(self.usage, k, sum(getattr(m.usage, k) for m in self.models))
+                self.reply_log.append(reply)
+                return reply
+            if round_ + 1 < self.rounds:
+                if self.notify:
+                    self.notify(f"Every provider is busy; trying again in {self.pause:.0f} s")
+                time.sleep(self.pause)
+        raise RuntimeError("All providers failed: " + "; ".join(errors[-6:]))
+
+
 def load_recording(path: str) -> "ScriptedModel":
     """Load recorded replies: a plain JSON list, or {"model", "recorded_at", "replies": [...]}."""
     import json
@@ -152,12 +226,31 @@ def model_from_env(provider: str | None = None, model: str | None = None):
         if not replay:
             raise RuntimeError("provider 'replay' needs FOUREYES_REPLAY_FILE pointing to a JSON list of replies")
         return load_recording(replay)
-    order = [provider] if provider else list(PROVIDERS)
-    for p in order:
-        key = os.environ.get(PROVIDERS[p]["key_env"])
+    if provider and provider != "auto":
+        key = os.environ.get(PROVIDERS[provider]["key_env"])
         if key:
-            return OpenAICompatModel(p, key, model or os.environ.get("FOUREYES_MODEL"))
+            return OpenAICompatModel(provider, key, model or os.environ.get("FOUREYES_MODEL"))
+    else:
+        chain = build_chain({p: os.environ.get(PROVIDERS[p]["key_env"]) for p in PROVIDERS})
+        if chain:
+            return chain
     raise RuntimeError(
-        "No API key found. Set GROQ_API_KEY (free at console.groq.com) "
-        "or GEMINI_API_KEY (free at aistudio.google.com)."
+        "No API key found. Set any of GROQ_API_KEY (console.groq.com), GEMINI_API_KEY "
+        "(aistudio.google.com) or OPENROUTER_API_KEY (openrouter.ai). All have free, card-free keys."
     )
+
+
+FALLBACK_ORDER = ["groq", "gemini", "openrouter", "openai"]
+
+
+def build_chain(keys: dict[str, str | None], models: dict[str, str] | None = None):
+    """One model per provider that has a key, in FALLBACK_ORDER. A single provider is returned as is."""
+    members = []
+    for p in FALLBACK_ORDER:
+        if keys.get(p):
+            # Few retries per provider: switching is faster than waiting out a rate limit.
+            members.append(OpenAICompatModel(p, keys[p], (models or {}).get(p) or None,
+                                             max_retries=1 if sum(bool(v) for v in keys.values()) > 1 else 5))
+    if not members:
+        return None
+    return members[0] if len(members) == 1 else FallbackModel(members)

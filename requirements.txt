@@ -1,0 +1,5 @@
+streamlit>=1.40
+openai>=1.40
+pytest>=8.0
+coverage>=7.4
+ruff>=0.6

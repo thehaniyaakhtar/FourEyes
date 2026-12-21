@@ -177,8 +177,30 @@ def print_repos_sbfl(res: dict) -> str:
     return text
 
 
+def _hidden_check(case: dict, files: dict[str, str]) -> bool:
+    """Apply the patch to a fresh download, add the hidden tests, run everything."""
+    import tempfile
+
+    from bench.repo_cases import HIDDEN_PATH
+    from foureyes.repo import download, parse_url, run_suite
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = download(parse_url(case["url"]), Path(tmp))
+        for path, content in files.items():
+            (root / path).write_text(content)
+        (root / HIDDEN_PATH).write_text(case["hidden"])
+        result, _ = run_suite(root, with_coverage=False)
+        return result.all_passed
+
+
+def _near(guess: str, truth: tuple[str, int]) -> bool:
+    """First suspected line is in the right file and within one line of the bug."""
+    file, _, line = guess.rpartition(":")
+    return file == truth[0] and line.isdigit() and abs(int(line) - truth[1]) <= 1
+
+
 def eval_repos_agent(configs: dict[str, int], sleep: float) -> dict:
-    """Fixed context (explore=0) vs investigating agent, on the ledgerkit branches."""
+    """Fixed context (explore=0) vs investigating agent, scored on hidden tests."""
     from bench.repo_cases import REPO_CASES
     from foureyes.llm import model_from_env
     from foureyes.repo_agent import RepoConfig, run_debug_repo
@@ -186,32 +208,42 @@ def eval_repos_agent(configs: dict[str, int], sleep: float) -> dict:
     out: dict = {"configs": {}}
     for name, explore in configs.items():
         model = model_from_env()
-        out["model"] = model.name
         rows = []
         for case in REPO_CASES:
             report = run_debug_repo(case["url"], model, RepoConfig(explore_steps=explore))
             a = report.final_attempt
-            truth = f"{case['bug'][0]}:{case['bug'][1]}"
-            rows.append({"case": case["name"], "fixed": report.fixed,
-                         "correct": bool(report.fixed and case["fixed_by"] in "".join(a.files.values())),
-                         "loc1": bool(report.attempts and report.attempts[0].buggy_lines[:1] == [truth]),
-                         "attempts": len(report.attempts),
-                         "actions": sum(len(getattr(x, "actions", [])) for x in report.attempts)})
-            print(f"[{name}] {case['name']:<32} fixed={report.fixed!s:<5} attempts={len(report.attempts)}")
+            first = report.attempts[0] if report.attempts else None
+            correct = bool(report.fixed and a and _hidden_check(case, a.files))
+            rows.append({
+                "case": case["name"], "fixed": report.fixed, "correct": correct,
+                "loc1": bool(first and first.buggy_lines and _near(first.buggy_lines[0], case["bug"])),
+                "attempts": len(report.attempts),
+                "actions": sum(len(getattr(x, "actions", [])) for x in report.attempts),
+                "answered_by": [x.answered_by for x in report.attempts],
+                "first_guess": first.buggy_lines[:2] if first else [],
+                "hypothesis": a.hypothesis if a else "", "patch": report.final_source or "",
+            })
+            print(f"[{name}] {case['name']:<32} fixed={report.fixed!s:<5} correct={correct!s:<5} "
+                  f"attempts={len(report.attempts)} actions={rows[-1]['actions']} by={rows[-1]['answered_by']}")
+            print("    patch:\n" + "\n".join("      " + ln for ln in (report.final_source or "(none)").splitlines()))
             time.sleep(sleep)
         n = len(rows)
+        out["model"] = model.name
         out["configs"][name] = {"n": n, "fixed": sum(r["fixed"] for r in rows),
                                 "correct": sum(r["correct"] for r in rows), "loc1": sum(r["loc1"] for r in rows),
+                                "actions_total": sum(r["actions"] for r in rows),
                                 "calls_per_case": round(model.usage.calls / n, 2), "rows": rows}
     return out
 
 
 def print_repos_agent(res: dict) -> str:
     lines = [f"Model: {res.get('model')}", "",
-             "| Config | Fixed (full suite) | Correct root cause | Loc@1 | LLM calls/case |", "|---|---|---|---|---|"]
+             "| Config | Fixed (repo suite) | Correct (+ hidden tests) | First guess within 1 line | "
+             "Investigation actions | LLM calls/case |", "|---|---|---|---|---|---|"]
     for name, c in res["configs"].items():
         n = c["n"]
-        lines.append(f"| {name} | {c['fixed']}/{n} | {c['correct']}/{n} | {c['loc1']}/{n} | {c['calls_per_case']} |")
+        lines.append(f"| {name} | {c['fixed']}/{n} | {c['correct']}/{n} | {c['loc1']}/{n} | "
+                     f"{c.get('actions_total', '-')} | {c['calls_per_case']} |")
     text = "\n".join(lines)
     print(text)
     return text

@@ -15,6 +15,43 @@ only accepted if they agree. **A human is the approver**, with a full audit reco
 
 ![FourEyes: a bug is found, fixed and verified](docs/hero.gif)
 
+## Fix a GitHub repo
+
+Paste a link to a public repository. FourEyes downloads it, runs the whole test suite with per-test
+coverage, ranks suspicious lines **across every file**, sends only the most suspicious files to the
+model, verifies the patch against the full suite and the guardrails, and hands you a patch:
+
+```bash
+git apply foureyes-fix.patch
+```
+
+![Repo mode: the failing tests are in test_bonds.py, but the ranking finds the cause in daycount.py](docs/repo-evidence.png)
+
+In the demo above the failing tests are in `test_bonds.py`, but line 21 of `daycount.py` ranks first.
+The error shows up in one file and the cause is in another, and the statistics find the cause.
+
+![Repo mode verdict with maker, checker and approver signatures](docs/repo-verdict.png)
+
+**Try it on the demo repo** [ledgerkit](https://github.com/thehaniyaakhtar/ledgerkit), a small
+fixed-income and risk library with planted bugs:
+
+| Link | Symptom |
+|---|---|
+| `https://github.com/thehaniyaakhtar/ledgerkit` | bond accrued interest is wrong (cause is in another file) |
+| `https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/fx-cross-rate` | currency conversions are wrong |
+| `https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/var-off-by-one` | Value-at-Risk is understated |
+
+**Limits, on purpose.** Repo mode is built to stay fast and safe, so it says no clearly instead of
+trying everything:
+
+- Public GitHub repositories with Python code and pytest tests.
+- **Dependencies are not installed.** The suite must run on the standard library plus pytest. That keeps
+  each run to seconds and means nobody's install scripts run on the server. If a repo imports something
+  like numpy, FourEyes names the package and stops.
+- Up to 2 MB, 150 Python files, and a test suite that finishes within 60 seconds.
+- Only the 3 most suspicious files are sent to the model (plus the failing test files, read-only).
+- You get a patch to review and apply. FourEyes never pushes to the repository.
+
 ## What happens when you click "Find and fix the bug"
 
 | Step | What it does | Why |
@@ -39,6 +76,12 @@ Passing tests is necessary but not sufficient. Every patch is also checked for:
 - **Test gaming** (blocking): new constants in the patch that were copied from test assertions.
 - **Signature changes** (blocking): a public function removed, renamed or with changed parameters.
 - **Large rewrites** (advisory): more than half the file changed, so flag it for careful review.
+- **Test edits and unshown files** (blocking, repo mode): the model may not change tests, or files it wasn't shown.
+
+The test-gaming check only looks at a test's *expected answers*: the bare value after `==`, or inside
+`pytest.approx`. An earlier version flagged any constant shared with the tests, and on ledgerkit it
+rejected the correct fix (`/ 360` → `/ 365`) because a test computes `182 / 365`. Refining it fixed that
+false alarm, and patches that hard-code the expected answer are still caught.
 
 All 21 reference fixes in the benchmark pass the guardrails, so they don't fire on legitimate fixes.
 
@@ -76,7 +119,7 @@ That's why it's used as a hint for the model rather than as the answer.
 | `evidence` | + real test failures, lint findings and suspicious lines |
 | `foureyes` | + verification, guardrails and up to 3 retries with feedback |
 
-## Three ways to use it
+## Four ways to use it
 
 **Web app**
 
@@ -86,21 +129,25 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # paste a free Groq
 streamlit run app.py
 ```
 
+**Web app, repo mode:** the "Fix a GitHub repo" tab (see above).
+
 **Command line**
 
 ```bash
 export GROQ_API_KEY=gsk_...
 python -m foureyes path/to/pricing.py path/to/test_pricing.py --write --report audit.md
 python -m foureyes --case vwap --report audit.md            # try a benchmark bug
+python -m foureyes --repo https://github.com/thehaniyaakhtar/ledgerkit --patch fix.patch --report audit.md
 ```
 
 Exit code is 0 when a verified fix is found, so it can gate a script or CI job.
 
 **GitHub Actions**
 
-- `CI` runs on every push: lint, 19 unit tests, benchmark integrity and the fault-localization benchmark.
-- `Autofix` is run by hand from the Actions tab: pick a bug, the agent fixes it, and the audit report
-  appears in the run summary and as a downloadable artifact. It needs a `GROQ_API_KEY` repository secret.
+- `CI` runs on every push: lint, 28 unit tests, benchmark integrity and the fault-localization benchmark.
+- `Autofix` is run by hand from the Actions tab: paste a repo link (or pick a benchmark bug), the agent
+  fixes it, and the audit report and patch appear in the run summary and as downloadable artifacts. It needs
+  a `GROQ_API_KEY` repository secret.
 
 ## Project layout
 
@@ -112,7 +159,9 @@ foureyes/
   localize.py           Ochiai, Tarantula, DStar and ranking
   prompts.py            system prompt and evidence formatting
   llm.py                one client for any OpenAI-compatible API (Groq, Gemini, OpenAI) + a fake for tests
-  agent.py              evidence -> hypothesis -> patch -> verify -> retry
+  agent.py              evidence -> hypothesis -> patch -> verify -> retry (single file)
+  repo.py               GitHub download, safety limits, full-suite run, cross-file ranking
+  repo_agent.py         the same loop across a repository, producing a git-apply-able patch
   guardrails.py         test-gaming, signature and rewrite-size checks
   report.py             audit trail (Markdown and JSON)
   ui.py                 HTML/CSS components for the app
@@ -125,8 +174,10 @@ docs/                   deploy guide and architecture notes
 
 ## Limitations and next steps
 
-- Single-file Python modules with pytest tests. Next: multi-file repos, with retrieval to pick the relevant files.
+- Repo mode skips dependency installs on purpose. Next: an opt-in mode that installs pinned dependencies in a
+  cached container.
+- Files are picked by test coverage only. Next: add the call graph and embeddings for bugs that tests barely touch.
 - Process-level sandbox, no network isolation. Next: gVisor, Firecracker or a locked-down container.
 - Needs a failing test. Next: generate a reproducing test from a bug report or stack trace first.
 - Small hand-made benchmark. Next: evaluate on QuixBugs or a SWE-bench Lite subset.
-- Autofix runs on benchmark bugs. Next: trigger it from a failing CI job and open a pull request with the verified patch.
+- Autofix is triggered by hand. Next: trigger it from a failing CI job and open a pull request with the verified patch.

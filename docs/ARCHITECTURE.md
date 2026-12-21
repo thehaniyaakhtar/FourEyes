@@ -74,6 +74,26 @@ Ablation configs: `naive` (just code + tests, one shot), `evidence` (+ tool evid
 `foureyes` (+ verification loop). This shows *which component* earns its keep.
 
 
+## Repo mode (`foureyes/repo.py`, `foureyes/repo_agent.py`)
+
+1. **Fetch safely.** Only `https://github.com/owner/repo[/tree/branch]` links are accepted. The tarball is
+   downloaded with a 2 MB cap and extracted with Python's `data` filter, which rejects absolute paths,
+   `..` and links.
+2. **Refuse early, clearly.** The scanner counts Python files (max 150), checks that pytest tests exist,
+   and parses every import with `ast`. Anything outside the standard library or the repo itself is named
+   and the run stops. Dependencies are never installed, so runs take seconds and no install scripts execute.
+3. **Run the whole suite** on a throwaway copy, with the same empty environment and CPU/memory limits as
+   the single-file sandbox, plus a 60 s wall clock. Coverage records which test ran which line in every file.
+   pytest and coverage name tests differently (`tests.test_bonds.test_x` vs `test_bonds.test_x`), so the
+   two are matched on their longest shared dotted suffix.
+4. **Rank across files.** Ochiai scores every executed line in every non-test file. The top 3 files by
+   their best line are sent to the model, with the failing test files as read-only context.
+5. **Multi-file patches.** The model returns `FILE: path` blocks holding complete files. Guardrails reject
+   edits to test files and to files the model wasn't shown, before anything runs.
+6. **Verify on a fresh copy.** The patch is applied to a new copy, and the full suite must pass. The original
+   download is never modified. The result is a unified diff with `a/` and `b/` prefixes, so `git apply` works
+   (a unit test applies it with real git).
+
 ## Design principles
 - **Evaluation-first:** held-out (hidden) tests, ablations, three localization formulas compared with
   standard metrics (top-k, EXAM score).
@@ -82,4 +102,6 @@ Ablation configs: `naive` (just code + tests, one shot), `evidence` (+ tool evid
 - **Agentic loop with a ground-truth verifier:** the tests are the reward signal. That's the same idea
   behind how code models are trained and evaluated (e.g. pass@k, SWE-bench).
 - **Model-agnostic:** any OpenAI-compatible provider, swapped by config.
+- **Say no clearly:** repo mode publishes its limits and stops with a specific reason (too big, needs
+  numpy, no tests) rather than failing slowly or silently.
 

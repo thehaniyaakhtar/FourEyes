@@ -23,8 +23,8 @@ PROVIDERS = {
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-        "default_model": "gemini-3.6-flash",
-        "preferred": ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite",
+        "default_model": "gemini-3-flash-preview",
+        "preferred": ["gemini-3-flash-preview", "gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite",
                       "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"],
         "key_env": "GEMINI_API_KEY",
     },

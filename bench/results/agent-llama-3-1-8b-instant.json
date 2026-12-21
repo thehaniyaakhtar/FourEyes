@@ -1,0 +1,603 @@
+{
+  "configs": {
+    "naive": {
+      "n": 21,
+      "plausible": 0,
+      "correct": 0,
+      "loc1": 0,
+      "calls_per_case": 0.0,
+      "tokens": 0,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.7,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "compound_interest",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "business_day",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 38.3,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.1,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "top_words",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "flatten",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "parse_amount",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 30.8,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.1,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "loan_payment",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.6,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 30.8,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.1,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "vwap",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "daily_returns",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 0.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 30.9,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        }
+      ]
+    },
+    "evidence": {
+      "n": 21,
+      "plausible": 0,
+      "correct": 0,
+      "loc1": 0,
+      "calls_per_case": 0.0,
+      "tokens": 0,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "compound_interest",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "business_day",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 41.5,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.1,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "top_words",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "flatten",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.3,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "parse_amount",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.2,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.3,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "loan_payment",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.2,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 7.9,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.4,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "vwap",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.1,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "daily_returns",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.4,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        }
+      ]
+    },
+    "foureyes": {
+      "n": 21,
+      "plausible": 0,
+      "correct": 0,
+      "loc1": 0,
+      "calls_per_case": 0.0,
+      "tokens": 0,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "compound_interest",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "business_day",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 41.6,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.1,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "top_words",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "flatten",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.3,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "parse_amount",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.2,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.3,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "loan_payment",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.2,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.3,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.0,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "vwap",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 8.2,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "daily_returns",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 1.1,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": false,
+          "correct": false,
+          "attempts": 0,
+          "loc1": false,
+          "seconds": 34.2,
+          "note": "Model call failed: NotFoundError: Error code: 404 - The model `llama-3.1-8b-instant` does not exist or you do not have access to it."
+        }
+      ]
+    }
+  },
+  "started": "2026-12-21T19:10:34.067760+00:00",
+  "model": "groq:llama-3.1-8b-instant"
+}

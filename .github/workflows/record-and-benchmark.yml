@@ -1,0 +1,56 @@
+name: Record demos and run benchmarks
+
+# Run by hand: Actions tab -> "Record demos and run benchmarks" -> Run workflow.
+# Uses your free key secrets (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY; one is enough),
+# then commits the recordings and results back to the repo, where the app picks them up.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: What to run (one per run keeps you inside free daily limits)
+        type: choice
+        default: record-demos
+        options:
+          - record-demos
+          - benchmark-repos
+          - benchmark-snippets
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run ${{ inputs.task }}
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TASK: ${{ inputs.task }}
+        run: |
+          for k in GROQ_API_KEY GEMINI_API_KEY OPENROUTER_API_KEY; do if [ -z "${!k}" ]; then unset "$k"; fi; done
+          if [ -z "${GROQ_API_KEY}${GEMINI_API_KEY}${OPENROUTER_API_KEY}" ]; then
+            echo "::error::Add at least one key secret: GROQ_API_KEY, GEMINI_API_KEY or OPENROUTER_API_KEY"; exit 1
+          fi
+          case "$TASK" in
+            record-demos)       python -m bench.record_demos ;;
+            benchmark-repos)    python -m bench.run_eval --repos --sleep 10 ;;
+            benchmark-snippets) python -m bench.run_eval --sleep 4 ;;
+          esac
+          for f in bench/results/*.md; do echo "### $f" >> "$GITHUB_STEP_SUMMARY"; cat "$f" >> "$GITHUB_STEP_SUMMARY"; done
+      - name: Save results to the repo
+        run: |
+          git config user.name "foureyes[bot]"
+          git config user.email "foureyes-bot@users.noreply.github.com"
+          git add recordings bench/results
+          if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
+          git commit -m "Save ${{ inputs.task }} results"
+          git push

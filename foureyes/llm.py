@@ -95,8 +95,20 @@ class ScriptedModel:
         return self.replies[min(self.usage.calls - 1, len(self.replies) - 1)]
 
 
-def model_from_env(provider: str | None = None, model: str | None = None) -> OpenAICompatModel:
-    """Pick the first provider whose API key is set (or the one requested)."""
+def model_from_env(provider: str | None = None, model: str | None = None):
+    """Pick the first provider whose API key is set (or the one requested).
+
+    provider="replay" (or FOUREYES_REPLAY_FILE set) plays back recorded replies from a JSON list.
+    That makes demos and CI checks deterministic and free; it is never a real model.
+    """
+    replay = os.environ.get("FOUREYES_REPLAY_FILE")
+    if provider == "replay" or (replay and not provider):
+        import json
+
+        if not replay:
+            raise RuntimeError("provider 'replay' needs FOUREYES_REPLAY_FILE pointing to a JSON list of replies")
+        with open(replay) as fh:
+            return ScriptedModel(json.load(fh), name="replay (recorded replies)")
     order = [provider] if provider else list(PROVIDERS)
     for p in order:
         key = os.environ.get(PROVIDERS[p]["key_env"])

@@ -45,7 +45,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--case", help="run a benchmark case by name instead of files")
     ap.add_argument("--repo", help="debug a public GitHub repo (URL) or a local folder")
     ap.add_argument("--patch", help="with --repo: write the verified fix as a git-apply-able patch")
-    ap.add_argument("--provider", choices=["groq", "gemini", "openai"])
+    ap.add_argument("--explore", type=int, default=4, help="with --repo: investigation actions per attempt (0 = off)")
+    ap.add_argument("--install-deps", action="store_true", help="with --repo: install pre-built wheels for imports")
+    ap.add_argument("--allow-installed", action="store_true",
+                    help="with --repo: trust dependencies already installed in this environment (CI mode)")
+    ap.add_argument("--provider", choices=["groq", "gemini", "openai", "replay"])
     ap.add_argument("--model")
     ap.add_argument("--attempts", type=int, default=3)
     ap.add_argument("--write", action="store_true", help="overwrite SOURCE with the verified fix")
@@ -101,7 +105,8 @@ def _main_repo(args, model) -> int:
     from .repo_agent import RepoConfig, debug_repo
 
     print("Repo mode limits:\n" + "\n".join(f"  - {x}" for x in LIMITS) + "\n")
-    cfg = RepoConfig(max_attempts=args.attempts)
+    cfg = RepoConfig(max_attempts=args.attempts, explore_steps=args.explore, install_deps=args.install_deps,
+                     allow_installed=args.allow_installed)
     gen, report = debug_repo(args.repo, model, cfg), None
     while True:
         try:
@@ -120,9 +125,16 @@ def _main_repo(args, model) -> int:
             top = ev["ranking"][0]
             print(f"  most suspicious: {top.file}:{top.line} (Ochiai {top.score:.2f}); "
                   f"sending {', '.join(ev['files'])}")
+        elif ev["type"] == "deps":
+            how = "from cache" if ev["cached"] else f"in {ev['seconds']:.0f} s"
+            print(f"  installed {', '.join(ev['packages'])} {how}")
+        elif ev["type"] == "action":
+            print(f"    investigates: {ev['action']}")
         elif ev["type"] == "attempt":
             a = ev["attempt"]
             print(f"  attempt {a.number}: {'ACCEPTED' if a.accepted else 'REJECTED'}: {a.hypothesis}")
+            if getattr(a, "targeted", ""):
+                print(f"    {a.targeted}")
             for f in a.flags:
                 print(f"    guardrail {f}")
         elif ev["type"] == "error":

@@ -1,0 +1,603 @@
+{
+  "configs": {
+    "naive": {
+      "n": 21,
+      "plausible": 3,
+      "correct": 3,
+      "loc1": 7,
+      "calls_per_case": 1.0,
+      "tokens": 21717,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 1.6,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "compound_interest",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 1.5,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 2.0,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 2.1,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "business_day",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 1.8,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 35.1,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 9.0,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "top_words",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 11.5,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "flatten",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 1.5,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "parse_amount",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 1.6,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 15.0,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 11.3,
+          "note": ""
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 1.4,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "loan_payment",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 11.0,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 1.7,
+          "note": ""
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 14.7,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 11.3,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 1.7,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "vwap",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 11.1,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "daily_returns",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 1.8,
+          "note": ""
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 14.9,
+          "note": "No verified fix after 1 attempt(s)."
+        }
+      ]
+    },
+    "evidence": {
+      "n": 21,
+      "plausible": 5,
+      "correct": 5,
+      "loc1": 8,
+      "calls_per_case": 1.0,
+      "tokens": 48855,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 3.7,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "compound_interest",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 2.3,
+          "note": ""
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 30.7,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 6.2,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "business_day",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 11.4,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 35.5,
+          "note": ""
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 9.1,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "top_words",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 3.4,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "flatten",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 36.2,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "parse_amount",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 12.6,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 33.9,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 11.4,
+          "note": ""
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 3.5,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "loan_payment",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 38.9,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 16.3,
+          "note": ""
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 8.1,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 38.4,
+          "note": ""
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 7.4,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "vwap",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 13.3,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "daily_returns",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 24.3,
+          "note": "No verified fix after 1 attempt(s)."
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": false,
+          "correct": false,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 3.3,
+          "note": "No verified fix after 1 attempt(s)."
+        }
+      ]
+    },
+    "foureyes": {
+      "n": 21,
+      "plausible": 6,
+      "correct": 6,
+      "loc1": 9,
+      "calls_per_case": 2.48,
+      "tokens": 154015,
+      "rows": [
+        {
+          "case": "moving_average",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 102.2,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "compound_interest",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 89.4,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "max_drawdown",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 94.0,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "lots_mutable_default",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 107.8,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "business_day",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 77.4,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "trading_fee_tiers",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": true,
+          "seconds": 90.1,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "binary_search_hang",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": false,
+          "seconds": 26.5,
+          "note": ""
+        },
+        {
+          "case": "top_words",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 69.7,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "flatten",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 30.4,
+          "note": ""
+        },
+        {
+          "case": "parse_amount",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 70.7,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "late_binding_closure",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": true,
+          "seconds": 95.6,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "dedupe_missing_add",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 22.3,
+          "note": ""
+        },
+        {
+          "case": "portfolio_weights",
+          "plausible": true,
+          "correct": true,
+          "attempts": 2,
+          "loc1": false,
+          "seconds": 54.0,
+          "note": ""
+        },
+        {
+          "case": "loan_payment",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 69.3,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "fill_missing_falsy",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 6.4,
+          "note": ""
+        },
+        {
+          "case": "shallow_copy",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": true,
+          "seconds": 80.2,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "safe_ratio_swallow",
+          "plausible": true,
+          "correct": true,
+          "attempts": 1,
+          "loc1": true,
+          "seconds": 29.4,
+          "note": ""
+        },
+        {
+          "case": "dict_mutation",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": true,
+          "seconds": 66.0,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "vwap",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 66.9,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "daily_returns",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": true,
+          "seconds": 89.2,
+          "note": "No verified fix after 3 attempt(s)."
+        },
+        {
+          "case": "net_pnl_typo",
+          "plausible": false,
+          "correct": false,
+          "attempts": 3,
+          "loc1": false,
+          "seconds": 123.6,
+          "note": "No verified fix after 3 attempt(s)."
+        }
+      ]
+    }
+  },
+  "started": "2026-12-21T19:27:59.489153+00:00",
+  "model": "groq:allam-2-7b"
+}

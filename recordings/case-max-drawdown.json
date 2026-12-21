@@ -1,0 +1,9 @@
+{
+ "target": "max_drawdown",
+ "model": "openrouter:openrouter/free",
+ "fixed": true,
+ "recorded_at": "2026-12-21T17:19:55+00:00",
+ "replies": [
+  "HYPOTHESIS: The function tracks the minimum drawdown instead of the maximum, so it always returns 0.0 because every drawdown is non-negative; the failing test expects the largest peak-to-trough drop (0.25 for [100, 120, 90, 130]).\nBUGGY_LINES: 10\nEXPLANATION: Drawdowns are always >= 0 (the running peak is updated before computing each drawdown), so taking the minimum always yields 0.0. The maximum drawdown must be tracked with max() instead of min().\n```python\ndef max_drawdown(values):\n    if not values:\n        return 0.0\n    peak = values[0]\n    worst = 0.0\n    for v in values:\n        if v > peak:\n            peak = v\n        drawdown = (peak - v) / peak\n        worst = max(worst, drawdown)\n    return worst\n```"
+ ]
+}

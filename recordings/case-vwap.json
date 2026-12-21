@@ -1,0 +1,9 @@
+{
+ "target": "vwap",
+ "model": "openrouter:openrouter/free",
+ "fixed": true,
+ "recorded_at": "2026-12-21T17:18:19+00:00",
+ "replies": [
+  "HYPOTHESIS: The function computes VWAP by dividing the total notional value by the number of trades (`len(trades)`) instead of the total volume, so it returns an incorrect weighted average; the test fails because it expects the result based on total volume.\nBUGGY_LINES: 7\nEXPLANATION: The code sums each trade\u2019s price\u202f\u00d7\u202fvolume into `notional` but then divides by `len(trades)` (the count of trades) rather than by the total volume (`volume`). This makes the result a simple average price, not a volume\u2011weighted average, which is why the weighted test fails. Using `volume` in the division fixes the root cause while keeping the function signature unchanged.\n```python\ndef vwap(trades):\n    \"\"\"trades: list of (price, volume). Volume-weighted average price.\"\"\"\n    if not trades:\n        return None\n    notional = sum(p * v for p, v in trades)\n    volume = sum(v for _, v in trades)\n    return round(notional / volume, 4)\n```"
+ ]
+}

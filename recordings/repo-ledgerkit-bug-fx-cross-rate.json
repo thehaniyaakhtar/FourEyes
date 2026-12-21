@@ -1,0 +1,9 @@
+{
+ "target": "https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/fx-cross-rate",
+ "model": "openrouter:openrouter/free",
+ "fixed": true,
+ "recorded_at": "2026-12-21T17:13:07+00:00",
+ "replies": [
+  "HYPOTHESIS: The rates are quoted as \"units of currency per 1 USD\", so converting to USD requires dividing by the source rate, not multiplying. Line 10 multiplies `amount * rates[from_ccy]`, which under-converts (e.g. 92 EUR \u00d7 0.92 = 84.64 instead of 92 / 0.92 = 100 USD), breaking all three failing tests.\n\nBUGGY_LINES: ledgerkit/fx.py:10\n\nEXPLANATION: With rates as units-per-USD, to get USD you divide the amount by the source currency's rate (e.g. 92 EUR \u00f7 0.92 EUR/USD = 100 USD), then multiply by the target rate to get the target currency. Line 10 incorrectly multiplies instead of dividing. Line 11 is already correct once the USD amount is right.\n\nFILE: ledgerkit/fx.py\n```python\n\"\"\"Currency conversion using rates quoted as units of currency per 1 USD.\"\"\"\n\n\ndef convert(amount: float, from_ccy: str, to_ccy: str, usd_rates: dict[str, float]) -> float:\n    \"\"\"Convert via USD. usd_rates maps currency -> units per USD (USD itself is 1.0).\"\"\"\n    rates = {\"USD\": 1.0, **usd_rates}\n    for ccy in (from_ccy, to_ccy):\n        if ccy not in rates:\n            raise KeyError(f\"no rate for {ccy}\")\n    usd = amount / rates[from_ccy]\n    return round(usd * rates[to_ccy], 2)\n\n\ndef cross_rate(base: str, quote: str, usd_rates: dict[str, float]) -> float:\n    \"\"\"Units of `quote` per 1 unit of `base`.\"\"\"\n    return round(convert(1_000_000, base, quote, usd_rates) / 1_000_000, 6)\n```"
+ ]
+}

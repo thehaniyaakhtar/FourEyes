@@ -1,0 +1,9 @@
+{
+ "target": "lots_mutable_default",
+ "model": "openrouter:openrouter/free",
+ "fixed": true,
+ "recorded_at": "2026-12-21T17:23:22+00:00",
+ "replies": [
+  "HYPOTHESIS: The default argument `lots=[]` in `add_lot` creates a single mutable list that persists across calls, so earlier calls' tuples remain in the returned list for later calls.  \nBUGGY_LINES: 1,2,3  \nEXPLANATION: Using a mutable default value (`[]`) means every invocation shares the same list object. When one call appends its tuple, the next call sees those previous entries and returns a combined list instead of starting fresh. The fix is to use `None` as the default and initialize a new list inside the function.  \n\n```python\ndef add_lot(qty, price, lots=None):\n    if lots is None:\n        lots = []\n    lots.append((qty, price))\n    return lots\n\n\ndef total_cost(lots):\n    return sum(q * p for q, p in lots)\n```"
+ ]
+}

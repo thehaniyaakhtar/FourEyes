@@ -1,0 +1,10 @@
+{
+ "target": "https://github.com/thehaniyaakhtar/ledgerkit/tree/bug/var-off-by-one",
+ "model": "openrouter:openrouter/free",
+ "fixed": true,
+ "recorded_at": "2026-12-21T17:17:40+00:00",
+ "replies": [
+  "",
+  "HYPOTHESIS: The root cause is an off-by-one indexing bug in `historical_var`: `k` is a 1-based rank (the k-th worst return), but the code uses it directly as a 0-based list index (`ordered[k]`), returning the (k+1)-th worst return. For 100 returns at 95% confidence, k=5, so `ordered[5]` is -0.045 (6th worst) instead of the 5th worst -0.046; at 99% confidence, k=1, so `ordered[1]` is -0.049 (2nd worst) instead of the worst -0.05. The fix is to index `ordered[k - 1]`.\n\nBUGGY_LINES: ledgerkit/risk.py:17\n\nEXPLANATION: `k` is computed as a count/rank (at least 1), so the k-th worst return sits at position `k - 1` in the ascending-sorted list, not position `k`. Using `ordered[k]` returns one return too mild (the (k+1)-th worst), which is why both tests get values one step too small. Changing the index to `k - 1` makes 95% VaR return 0.046 and 99% VaR return 0.05 as expected.\n\nFILE: ledgerkit/risk.py\n```python\n\"\"\"Risk measures on a series of periodic returns.\"\"\"\n\nimport math\n\n\ndef historical_var(returns: list[float], confidence: float = 0.95) -> float:\n    \"\"\"Historical Value-at-Risk as a positive loss fraction.\n\n    With 100 returns at 95% confidence, VaR is the 5th-worst return (sign flipped).\n    \"\"\"\n    if not returns:\n        raise ValueError(\"need at least one return\")\n    if not 0 < confidence < 1:\n        raise ValueError(\"confidence must be between 0 and 1\")\n    ordered = sorted(returns)\n    k = max(math.ceil(round(len(ordered) * (1 - confidence), 9)), 1)  # round: 100*(1-0.95) != 5.0 in floats\n    return round(-ordered[k - 1], 6)\n\n\ndef max_drawdown(values: list[float]) -> float:\n    peak, worst = values[0], 0.0\n    for v in values:\n        peak = max(peak, v)\n        worst = max(worst, (peak - v) / peak)\n    return round(worst, 6)\n```"
+ ]
+}

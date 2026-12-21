@@ -1,0 +1,9 @@
+{
+ "target": "https://github.com/thehaniyaakhtar/ledgerkit",
+ "model": "openrouter:openrouter/free",
+ "fixed": true,
+ "recorded_at": "2026-12-21T17:12:08+00:00",
+ "replies": [
+  "HYPOTHESIS: In `ledgerkit/daycount.py`, the `ACT/365F` branch divides the actual day count by 360 instead of 365, so both `year_fraction` with `ACT/365F` and `accrued_interest` (which defaults to `ACT/365F`) produce values inflated by a factor of 365/360.\n\nBUGGY_LINES: ledgerkit/daycount.py:21\n\nEXPLANATION: The `ACT/365F` convention means actual days divided by 365, but line 21 divides by 360 (copy-pasted from the `ACT/360` branch above). For Jan 1 \u2192 Jul 2, 2026 that's 182 days: 182/360 = 0.5056 instead of 182/365 = 0.4986. Similarly, 73 days \u00d7 5% \u00d7 1,000,000 / 360 = 10138.89 instead of exactly 10000.0. Fixing the divisor to 365 corrects both failures without touching any other convention.\n\nFILE: ledgerkit/daycount.py\n```python\n\"\"\"Day-count conventions: how much of a year lies between two dates.\"\"\"\n\nfrom datetime import date\n\nCONVENTIONS = (\"ACT/360\", \"ACT/365F\", \"30/360\")\n\n\ndef days_30_360(start: date, end: date) -> int:\n    \"\"\"US 30/360: every month has 30 days, every year 360.\"\"\"\n    d1 = min(start.day, 30)\n    d2 = min(end.day, 30) if d1 == 30 else end.day\n    return 360 * (end.year - start.year) + 30 * (end.month - start.month) + (d2 - d1)\n\n\ndef year_fraction(start: date, end: date, convention: str = \"ACT/365F\") -> float:\n    if end < start:\n        raise ValueError(\"end must not be before start\")\n    if convention == \"ACT/360\":\n        return (end - start).days / 360\n    if convention == \"ACT/365F\":\n        return (end - start).days / 365\n    if convention == \"30/360\":\n        return days_30_360(start, end) / 360\n    raise ValueError(f\"unknown convention {convention!r}; use one of {CONVENTIONS}\")\n```"
+ ]
+}

@@ -2,6 +2,7 @@
 
     python -m foureyes path/to/module.py path/to/test_module.py [--write] [--report audit.md]
     python -m foureyes --case vwap --report audit.md        # run a benchmark bug
+    python -m foureyes --repo https://github.com/owner/repo --patch fix.patch --report audit.md
 
 Exit code 0 = verified fix found (or nothing to fix), 1 = no verified fix.
 The tests must import from `solution`, or from the module's own name
@@ -42,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("source", nargs="?")
     ap.add_argument("tests", nargs="?")
     ap.add_argument("--case", help="run a benchmark case by name instead of files")
+    ap.add_argument("--repo", help="debug a public GitHub repo (URL) or a local folder")
+    ap.add_argument("--patch", help="with --repo: write the verified fix as a git-apply-able patch")
     ap.add_argument("--provider", choices=["groq", "gemini", "openai"])
     ap.add_argument("--model")
     ap.add_argument("--attempts", type=int, default=3)
@@ -50,6 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     from .llm import model_from_env
+
+    if args.repo:
+        return _main_repo(args, model_from_env(args.provider, args.model))
 
     source, tests, src_path = _load(args)
     model = model_from_env(args.provider, args.model)
@@ -86,6 +92,53 @@ def main(argv: list[str] | None = None) -> int:
     if args.report:
         out = Path(args.report)
         out.write_text(to_json(report, tests, cfg) if out.suffix == ".json" else to_markdown(report, tests, cfg))
+        print(f"audit report: {out}")
+    return 0 if report.fixed else 1
+
+
+def _main_repo(args, model) -> int:
+    from .repo import LIMITS
+    from .repo_agent import RepoConfig, debug_repo
+
+    print("Repo mode limits:\n" + "\n".join(f"  - {x}" for x in LIMITS) + "\n")
+    cfg = RepoConfig(max_attempts=args.attempts)
+    gen, report = debug_repo(args.repo, model, cfg), None
+    while True:
+        try:
+            ev = next(gen)
+        except StopIteration as stop:
+            report = stop.value
+            break
+        if ev["type"] == "step":
+            print(f"  · {ev['text']}")
+        elif ev["type"] == "repo":
+            i = ev["info"]
+            print(f"  found {len(i.source_files)} source files and {len(i.test_files)} test files")
+        elif ev["type"] == "initial_run":
+            print(f"  test suite: {ev['run'].summary()}")
+        elif ev["type"] == "ranking" and ev["ranking"]:
+            top = ev["ranking"][0]
+            print(f"  most suspicious: {top.file}:{top.line} (Ochiai {top.score:.2f}); "
+                  f"sending {', '.join(ev['files'])}")
+        elif ev["type"] == "attempt":
+            a = ev["attempt"]
+            print(f"  attempt {a.number}: {'ACCEPTED' if a.accepted else 'REJECTED'}: {a.hypothesis}")
+            for f in a.flags:
+                print(f"    guardrail {f}")
+        elif ev["type"] == "error":
+            print(f"  error: {ev['text']}")
+    if report.fixed and report.final_source:
+        print("\n" + report.final_source)
+        print(f"VERIFIED: {report.final_attempt.verification.summary()}")
+        if args.patch:
+            Path(args.patch).write_text(report.final_source)
+            print(f"patch written to {args.patch} (apply with: git apply {args.patch})")
+    else:
+        print(report.note)
+    if args.report:
+        out = Path(args.report)
+        out.write_text(to_json(report, "", AgentConfig()) if out.suffix == ".json"
+                       else to_markdown(report, "", AgentConfig()))
         print(f"audit report: {out}")
     return 0 if report.fixed else 1
 

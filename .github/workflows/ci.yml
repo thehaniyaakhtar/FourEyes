@@ -25,3 +25,29 @@ jobs:
         run: |
           python -m bench.run_eval --sbfl-only
           cat bench/results/sbfl.md >> "$GITHUB_STEP_SUMMARY"
+
+  action-smoke:
+    # Runs the real GitHub Action against the public demo repo, with recorded model replies
+    # (provider: replay), so the whole Action path is tested on every push without an API key.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: thehaniyaakhtar/ledgerkit
+          path: target
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - id: fe
+        uses: ./
+        env:
+          FOUREYES_REPLAY_FILE: ${{ github.workspace }}/tests/fixtures/ledgerkit_replay.json
+        with:
+          provider: replay
+          path: target
+          explore: "0"
+          open-pr: "false"
+      - name: The Action must report a verified fix
+        run: test "${{ steps.fe.outputs.fixed }}" = "true"

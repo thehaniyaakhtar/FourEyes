@@ -41,6 +41,8 @@ class RunResult:
     timed_out: bool = False
     # line number -> list of test names that executed that line (solution.py only)
     coverage: dict[int, list[str]] = field(default_factory=dict)
+    # test name -> pytest node id (repo mode), e.g. "tests/test_bonds.py::test_x"
+    nodeids: dict[str, str] = field(default_factory=dict)
 
     @property
     def passed(self) -> list[str]:

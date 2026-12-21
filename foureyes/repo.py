@@ -33,13 +33,15 @@ SUITE_TIMEOUT = 60
 SUITE_CPU = 45
 
 LIMITS = [
-    "Public GitHub repositories with Python code and pytest tests.",
-    "Dependencies are not installed. The test suite must run on the standard library plus pytest, "
-    "which keeps runs fast and avoids running anyone's install scripts.",
-    f"Up to {MAX_DOWNLOAD_BYTES // (1024 * 1024)} MB, {MAX_PY_FILES} Python files, "
-    f"and a test suite that finishes within {SUITE_TIMEOUT} seconds.",
-    "Only the 3 most suspicious files are sent to the model.",
-    "You get a patch to review and apply. FourEyes never pushes to the repository.",
+    "Public GitHub repositories with Python code and pytest or unittest tests.",
+    "Dependencies are off by default (standard library + pytest only). Turn on dependency installs to fetch "
+    "pre-built wheels only: up to 8 packages, cached, and nothing is compiled or runs setup scripts.",
+    f"Up to {MAX_DOWNLOAD_BYTES // (1024 * 1024)} MB, {MAX_PY_FILES} Python files, and a test suite that "
+    f"finishes within {SUITE_TIMEOUT} s. Patches are checked on the affected tests first, so bad ones fail fast.",
+    "The model starts with the 3 most suspicious files and the call chain, and can open files, search, list "
+    "callers or run single tests (up to 4 actions) before proposing a fix.",
+    "The web app returns a patch for you to apply. The GitHub Action can open a pull request, which a human "
+    "merges. Nothing is ever merged automatically.",
 ]
 
 _URL_RE = re.compile(
@@ -117,6 +119,7 @@ class RepoInfo:
     source_files: list[str]
     test_files: list[str]
     declared_deps: list[str] = field(default_factory=list)
+    missing_imports: list[str] = field(default_factory=list)  # third-party packages the code imports
 
 
 _STDLIB = set(sys.stdlib_module_names) | {"pytest", "_pytest"}
@@ -171,12 +174,8 @@ def scan(root: Path) -> RepoInfo:
     tests = [f for f in py if is_test_file(f)]
     if not [t for t in tests if Path(t).name != "conftest.py"]:
         raise RepoError("No pytest test files found (test_*.py or *_test.py).")
-    info = RepoInfo(root, [f for f in py if f not in tests], tests, _declared_dependencies(root))
-    missing = sorted(_third_party_imports(root, py))
-    if missing:
-        raise RepoError("This repo imports packages FourEyes doesn't install: " + ", ".join(missing) +
-                        ". Repo mode only runs code that needs nothing beyond Python and pytest.")
-    return info
+    return RepoInfo(root, [f for f in py if f not in tests], tests, _declared_dependencies(root),
+                    sorted(_third_party_imports(root, py)))
 
 
 # ------------------------------------------------------------------ running --
@@ -185,15 +184,20 @@ def _test_id(classname: str, name: str) -> str:
     return f"{classname}.{name.split('[')[0]}" if classname else name.split("[")[0]
 
 
-def run_suite(root: Path, with_coverage: bool = True) -> tuple[RunResult, dict[str, dict[int, list[str]]]]:
+_IGNORE = shutil.ignore_patterns(".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache")
+
+
+def run_suite(root: Path, with_coverage: bool = True, select: list[str] | None = None,
+              extra_path: Path | None = None) -> tuple[RunResult, dict[str, dict[int, list[str]]]]:
     """Run the whole suite on a throwaway copy. Returns results + {file: {line: [test ids]}}."""
     with tempfile.TemporaryDirectory(prefix="foureyes_repo_") as tmp:
         work = Path(tmp) / "repo"
-        shutil.copytree(root, work)
+        shutil.copytree(root, work, ignore=_IGNORE)
         junit = Path(tmp) / "junit.xml"
         env = _clean_env()
-        env["PYTHONPATH"] = os.pathsep.join([str(work), str(work / "src")])
-        pytest_args = ["-m", "pytest", "-q", "--tb=short", "-p", "no:cacheprovider", f"--junitxml={junit}"]
+        env["PYTHONPATH"] = os.pathsep.join([str(work), str(work / "src")] + ([str(extra_path)] if extra_path else []))
+        pytest_args = ["-m", "pytest", "-q", "--tb=short", "-p", "no:cacheprovider", f"--junitxml={junit}",
+                       "-o", "junit_family=xunit1", *(select or [])]
         rc = Path(tmp) / ".coveragerc"
         if with_coverage:
             rc.write_text(f"[run]\ndynamic_context = test_function\nsource = {work}\n")
@@ -221,6 +225,9 @@ def run_suite(root: Path, with_coverage: bool = True) -> tuple[RunResult, dict[s
                 tid = _test_id(case.get("classname", ""), case.get("name", "?"))
                 parsed = _parse_junit_case(case)
                 tests.append(TestResult(tid, parsed[0], parsed[1]))
+                if case.get("file"):
+                    result.nodeids[tid] = _nodeid(case.get("file"), case.get("classname", ""),
+                                                  case.get("name", "?"))
         result.tests = _merge_params(tests)
 
         coverage: dict[str, dict[int, list[str]]] = {}
@@ -274,6 +281,14 @@ def _align_ids(coverage: dict[str, dict[int, list[str]]], test_ids: list[str]) -
     return out
 
 
+def _nodeid(file: str, classname: str, name: str) -> str:
+    """Rebuild a runnable pytest node id: file.py::Class::test (parametrization dropped)."""
+    module = Path(file).stem
+    parts = classname.split(".")
+    classes = parts[parts.index(module) + 1:] if module in parts else []
+    return "::".join([file, *classes, name.split("[")[0]])
+
+
 def _suite_limits() -> None:
     try:
         import resource
@@ -325,6 +340,16 @@ def rank_repo(coverage: dict[str, dict[int, list[str]]], passed: list[str], fail
             out.append(FileLineScore(file, line, fn(ef, ep, len(f) - ef, len(p) - ep), ef, ep))
     out.sort(key=lambda x: (-x.score, x.file, x.line))
     return out
+
+
+def rank_of_file_line(target: tuple[str, int], ranking: list[FileLineScore]) -> int | None:
+    """1-based rank of a file:line, pessimistic on ties (standard in SBFL evaluation)."""
+    for s in ranking:
+        if (s.file, s.line) == tuple(target):
+            higher = sum(1 for r in ranking if r.score > s.score)
+            same = sum(1 for r in ranking if r.score == s.score)
+            return higher + same
+    return None
 
 
 def top_files(ranking: list[FileLineScore], k: int = 3) -> list[str]:

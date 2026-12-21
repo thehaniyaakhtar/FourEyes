@@ -1,0 +1,187 @@
+"""Unit tests. No API key needed: the LLM is replaced by a scripted fake."""
+
+import os
+
+from bench.cases import CASES, fixed_source
+from fixproof.agent import AgentConfig, changed_lines, parse_reply, run_debug
+from fixproof.llm import ScriptedModel
+from fixproof.localize import ochiai, rank_lines, rank_of
+from fixproof.sandbox import run_tests
+from fixproof.static import lint
+
+BUGGY = "def add(a, b):\n    return a - b\n\n\ndef neg(a):\n    return -a\n"
+FIXED = "def add(a, b):\n    return a + b\n\n\ndef neg(a):\n    return -a\n"
+TESTS = (
+    "from solution import add, neg\n"
+    "def test_add(): assert add(2, 3) == 5\n"
+    "def test_add_zero(): assert add(0, 0) == 0\n"
+    "def test_neg(): assert neg(4) == -4\n"
+)
+
+
+def reply(code: str, lines: str = "2") -> str:
+    return (f"HYPOTHESIS: subtraction instead of addition\nBUGGY_LINES: {lines}\n"
+            f"EXPLANATION: add uses minus.\n```python\n{code}```")
+
+
+# ---------------------------------------------------------------- sandbox --
+
+def test_sandbox_reports_pass_and_fail():
+    r = run_tests(BUGGY, TESTS)
+    assert r.failed == ["test_add"]
+    assert set(r.passed) == {"test_add_zero", "test_neg"}
+    assert r.coverage[2] == ["test_add", "test_add_zero"]
+
+
+def test_sandbox_kills_infinite_loop():
+    r = run_tests("def f():\n    while True:\n        pass\n", "from solution import f\ndef test_f(): f()\n",
+                  with_coverage=False)
+    assert r.timed_out and not r.all_passed
+
+
+def test_sandbox_does_not_leak_api_keys():
+    os.environ["GROQ_API_KEY"] = "secret-should-not-leak"
+    src = "import os\ndef key():\n    return os.environ.get('GROQ_API_KEY')\n"
+    t = "from solution import key\ndef test_k(): assert key() is None\n"
+    try:
+        assert run_tests(src, t, with_coverage=False).all_passed
+    finally:
+        del os.environ["GROQ_API_KEY"]
+
+
+# --------------------------------------------------------------- localize --
+
+def test_ochiai_formula():
+    assert ochiai(ef=1, ep=0, nf=0, np_=2) == 1.0
+    assert ochiai(ef=0, ep=3, nf=1, np_=0) == 0.0
+    assert round(ochiai(ef=1, ep=1, nf=0, np_=1), 3) == 0.707
+
+
+def test_ranking_puts_failing_only_line_first():
+    ranking = rank_lines({1: ["t1", "t2"], 2: ["t1"], 3: ["t2"]}, passed=["t2"], failed=["t1"])
+    assert ranking[0].line == 2
+    assert rank_of([2], ranking) == 1
+
+
+def test_lint_flags_undefined_name():
+    findings = lint("def f():\n    return undefined_thing\n")
+    assert any(f.code == "F821" for f in findings)
+
+
+# ------------------------------------------------------------------ agent --
+
+def test_parse_reply_extracts_fields():
+    p = parse_reply(reply(FIXED, "2, 5"))
+    assert p["buggy_lines"] == [2, 5]
+    assert "subtraction" in p["hypothesis"]
+    assert p["code"] == FIXED
+
+
+def test_agent_fixes_on_first_try():
+    model = ScriptedModel([reply(FIXED)])
+    report = run_debug(BUGGY, TESTS, model)
+    assert report.fixed and len(report.attempts) == 1
+    assert report.final_source == FIXED
+    assert report.ranking[0].line == 2  # SBFL found the bug line
+
+
+def test_agent_retries_with_feedback_after_bad_patch():
+    prompts_seen = []
+
+    def scripted(system, user):
+        prompts_seen.append(user)
+        bad = BUGGY.replace("a - b", "a * b")
+        return reply(bad if len(prompts_seen) == 1 else FIXED)
+
+    report = run_debug(BUGGY, TESTS, ScriptedModel(scripted))
+    assert report.fixed and len(report.attempts) == 2
+    assert "PREVIOUS ATTEMPT 1 FAILED VERIFICATION" in prompts_seen[1]
+
+
+def test_single_shot_config_does_not_retry():
+    model = ScriptedModel([reply(BUGGY.replace("a - b", "a * b"))])
+    report = run_debug(BUGGY, TESTS, model, AgentConfig.preset("naive"))
+    assert not report.fixed and len(report.attempts) == 1
+
+
+def test_agent_handles_missing_code_block():
+    report = run_debug(BUGGY, TESTS, ScriptedModel(["I think it's line 2."]),
+                       AgentConfig(max_attempts=2))
+    assert not report.fixed and len(report.attempts) == 2
+
+
+def test_agent_noop_when_tests_pass():
+    report = run_debug(FIXED, TESTS, ScriptedModel(["unused"]))
+    assert report.fixed and not report.attempts
+
+
+def test_changed_lines():
+    assert changed_lines(BUGGY, FIXED) == [2]
+
+
+# -------------------------------------------------------------- benchmark --
+
+def test_every_benchmark_patch_applies():
+    for case in CASES:
+        assert fixed_source(case) != case["buggy"], case["name"]
+
+
+# ------------------------------------------------------------- guardrails --
+
+from fixproof.guardrails import check_patch  # noqa: E402
+from fixproof.report import to_dict, to_markdown  # noqa: E402
+
+
+def test_reference_fixes_pass_guardrails():
+    for case in CASES:
+        fixed = fixed_source(case)
+        flags = check_patch(case["buggy"], fixed, case["visible"], len(changed_lines(case["buggy"], fixed)))
+        assert not [f for f in flags if f.blocking], (case["name"], flags)
+
+
+def test_hardcoded_answer_is_rejected_then_real_fix_accepted():
+    vwap = next(c for c in CASES if c["name"] == "vwap")
+    cheat = vwap["buggy"].replace("    return round(notional / len(trades), 4)",
+                                  "    if trades == [(10, 100), (20, 300)]:\n        return 17.5\n"
+                                  "    return round(notional / len(trades), 4)")
+    seen = []
+
+    def scripted(system, user):
+        seen.append(user)
+        return reply(cheat if len(seen) == 1 else fixed_source(vwap), "7")
+
+    report = run_debug(vwap["buggy"], vwap["visible"], ScriptedModel(scripted))
+    first = report.attempts[0]
+    assert first.verification.all_passed and not first.accepted  # tests passed, guardrail blocked
+    assert any(f.kind == "test-gaming" for f in first.flags)
+    assert "REJECTED by guardrails" in seen[1]
+    assert report.fixed and len(report.attempts) == 2
+
+
+def test_signature_change_is_blocked():
+    flags = check_patch("def f(a, b):\n    return a\n", "def f(a):\n    return a\n", "")
+    assert any(f.kind == "signature-changed" and f.blocking for f in flags)
+
+
+def test_audit_report_contains_decision_and_diff():
+    report = run_debug(BUGGY, TESTS, ScriptedModel([reply(FIXED)]))
+    cfg = AgentConfig()
+    d = to_dict(report, TESTS, cfg)
+    assert d["decision"].startswith("PROPOSED FIX, VERIFIED")
+    assert d["attempts"][0]["accepted"]
+    md = to_markdown(report, TESTS, cfg)
+    assert "Attempt 1: ACCEPTED" in md and "+    return a + b" in md
+
+
+def test_cli_end_to_end(tmp_path, monkeypatch):
+    import fixproof.llm as llm
+    from fixproof.__main__ import main
+
+    (tmp_path / "calc.py").write_text(BUGGY)
+    (tmp_path / "test_calc.py").write_text(TESTS.replace("from solution", "from calc"))
+    monkeypatch.setattr(llm, "model_from_env", lambda *a, **k: ScriptedModel([reply(FIXED)]))
+    code = main([str(tmp_path / "calc.py"), str(tmp_path / "test_calc.py"), "--write",
+                 "--report", str(tmp_path / "audit.md")])
+    assert code == 0
+    assert (tmp_path / "calc.py").read_text() == FIXED
+    assert "ACCEPTED" in (tmp_path / "audit.md").read_text()

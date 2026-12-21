@@ -234,3 +234,56 @@ def test_pr_opener_pushes_branch_and_calls_gh(tmp_path, monkeypatch):
     assert log.startswith("foureyes[bot]|FourEyes: verified fix")
     args = (tmp_path / "gh_args").read_text()
     assert "pr create --base main" in args and "--body-file" in args
+
+
+def test_prompt_budget_trims_but_keeps_the_most_suspicious_file(tmp_path):
+    from foureyes.repo import rank_repo, scan, top_files
+    from foureyes.repo_agent import build_prompt
+    big = "\n".join(f"def f{i}(x):\n    return x + {i}" for i in range(400))  # ~9k chars each
+    root = make_repo(tmp_path, extra={"shop/big1.py": big, "shop/big2.py": big,
+                                      "tests/test_big.py": "from shop.big1 import f1\nfrom shop.big2 import f2\n\n\n"
+                                      "def test_big():\n    assert f1(1) + f2(1) == 6\n"})
+    info = scan(root)
+    run, cov = run_suite(root)
+    ranking = rank_repo(cov, run.passed, run.failed)
+    files = top_files(ranking)
+    full, sent_full = build_prompt(info, run.output, run.failed, run.nodeids, ranking[:8], [], files, [], [], 10**6)
+    small, sent = build_prompt(info, run.output, run.failed, run.nodeids, ranking[:8], [], files, [], [], 8000)
+    assert len(full) > 8000 and len(small) < len(full)
+    assert sent[0] == files[0] and len(sent) < len(sent_full)   # top file kept, others dropped
+
+
+def test_recording_round_trip(tmp_path):
+    import json
+
+    from foureyes.llm import load_recording
+    path = tmp_path / "rec.json"
+    path.write_text(json.dumps({"model": "groq:llama", "recorded_at": "2026-12-21T10:00:00", "replies": ["a", "b"]}))
+    m = load_recording(str(path))
+    assert m.chat("s", "u") == "a" and m.chat("s", "u") == "b"
+    assert m.name == "recorded groq:llama reply, 2026-12-21"
+
+
+def test_cli_record_saves_replies_for_replay(tmp_path, monkeypatch):
+    import json
+
+    import foureyes.llm as llm
+    from foureyes.__main__ import main
+
+    class RecordingFake(ScriptedModel):
+        def chat(self, system, user):
+            reply = super().chat(system, user)
+            self.reply_log.append(reply)
+            return reply
+
+    fake = RecordingFake([answer({"shop/rates.py": RATES})], name="groq:test")
+    fake.reply_log = []
+    monkeypatch.setattr(llm, "model_from_env", lambda *a, **k: fake)
+    root = make_repo(tmp_path)
+    out = tmp_path / "rec.json"
+    assert main(["--repo", str(root), "--record", str(out)]) == 0
+    data = json.loads(out.read_text())
+    assert data["model"] == "groq:test" and data["fixed"] and len(data["replies"]) == 1
+    # ...and the recording replays to the same verified fix
+    monkeypatch.setattr(llm, "model_from_env", lambda *a, **k: llm.load_recording(str(out)))
+    assert main(["--repo", str(root)]) == 0
